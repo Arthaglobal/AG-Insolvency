@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.next/
+coverage/
+.env
+.env*.local
+.env.test
+*.log
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+backend.hcl
+.DS_Store
+.mail-outbox/
+
+# Build info and stray pages that may hold client data
+*.tsbuildinfo
+register-of-members.html
+
+# Local previews of generated documents (made-up data)
+previews/
+
+# Database exports and local start logs stay out of Git
+database-backup/
+*.dump
+start-log.txt

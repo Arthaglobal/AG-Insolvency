@@ -1,0 +1,1764 @@
+// AG Insolvency (AGIRCP) — Package 01, milestone M1: identity, cases, capacities, invitations,
+// documents, calendar and audit. Row-level security, the append-only audit trail and immutable
+// document versions live in prisma/sql/protect.sql, because Prisma cannot express them.
+// Spec references: AGIRCP-SSD-PLT-001 (PLT-01..04, §2, §3) and AGIRCP-SSD-PKG-001 (P01, SC-01, SC-02, SC-04).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---- Identity and organisations ------------------------------------------------------------
+
+enum PlatformRole {
+  /// Artha Global staff who administer the platform. Gives no access to a case by itself.
+  PLATFORM_ADMIN
+}
+
+/// A person who signs in (Amazon Cognito, as in AGCSCM).
+model AppUser {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email         String        @unique
+  /// Cognito user id ("sub"); sign-in looks the user up by it.
+  cognitoSub    String?       @unique @map("cognito_sub")
+  fullName      String        @map("full_name")
+  /// IBBI registration number, for insolvency professionals.
+  ibbiRegNo     String?       @map("ibbi_reg_no")
+  platformRole  PlatformRole? @map("platform_role")
+  disabledAt    DateTime?     @map("disabled_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  orgMemberships OrgMember[]
+  assignments    CaseAssignment[] @relation("AssignedUser")
+
+  @@map("app_users")
+}
+
+enum OrgKind {
+  /// An insolvency professional entity or practice (the pilot: VRC Insolvency).
+  IP_PRACTICE
+  CREDITOR
+  LAW_FIRM
+  /// A company that subscribes for itself, e.g. a corporate debtor facing a petition.
+  COMPANY
+  OTHER
+}
+
+/// The organisation that owns and pays for cases. Paying gives no authority on a case (SSD §2).
+model Organisation {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  kind      OrgKind
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  members OrgMember[]
+  cases   InsolvencyCase[]
+
+  @@map("organisations")
+}
+
+enum WorkDuty {
+  MAKER
+  CHECKER
+  BOTH
+  /// View only.
+  NONE
+}
+
+model OrgMember {
+  orgId   String  @map("org_id") @db.Uuid
+  userId  String  @map("user_id") @db.Uuid
+  /// May open new cases for the organisation.
+  isAdmin Boolean  @default(false) @map("is_admin")
+  /// Seat in the practice (AGCSCM pattern): who prepares and who checks. Rights on a case never go beyond it.
+  duty    WorkDuty @default(MAKER)
+  /// Job title shown on the team screen (e.g. Accountant, Legal associate).
+  title   String?
+
+  org  Organisation @relation(fields: [orgId], references: [id])
+  user AppUser      @relation(fields: [userId], references: [id])
+
+  @@id([orgId, userId])
+  @@map("org_members")
+}
+
+// ---- Cases and proceedings -----------------------------------------------------------------
+
+enum ProcessRoute {
+  CIRP
+  PPIRP
+  LIQUIDATION
+  VOLUNTARY_LIQUIDATION
+  PRE_ADMISSION
+}
+
+enum CaseStatus {
+  ACTIVE
+  CLOSED
+  ARCHIVED
+}
+
+/// One insolvency matter about one corporate debtor. case_id is opaque and stable (PLT §2).
+model InsolvencyCase {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerOrgId         String       @map("owner_org_id") @db.Uuid
+  debtorName         String       @map("debtor_name")
+  /// CIN of a company, or LLPIN of an LLP. Optional before it is confirmed.
+  debtorCin          String?      @map("debtor_cin")
+  internalRef        String       @map("internal_ref")
+  route              ProcessRoute
+  status             CaseStatus   @default(ACTIVE)
+  /// Insolvency commencement date (or liquidation commencement date), from the admission order.
+  commencementDate   DateTime?    @map("commencement_date") @db.Date
+  /// Where the facts above came from (order, IBBI public announcement …).
+  provenance         String?
+  /// Optimistic concurrency: sent back as If-Match on edits.
+  version            Int          @default(1)
+  /// One-person setting: the appointed professional may also check entries on this case (off by default; changes are audited).
+  rpMayCheck         Boolean      @default(false) @map("rp_may_check")
+  /// Opening cash for the 13-week cash flow, and the date it was counted.
+  /// Kind of business, which chooses the sector playbook in the process plan.
+  sector             String?
+  /// Points of law live on this case (keys from caselaw/issues.ts), used to bring relevant orders to the team.
+  issues             String[]     @default([])
+  /// Micro, small or medium enterprise: promoters are not barred by s.29A(c) and (h) (s.240A).
+  msme               Boolean      @default(false)
+  openingCash        Decimal?     @map("opening_cash") @db.Decimal(18, 2)
+  openingCashAsOn    DateTime?    @map("opening_cash_as_on") @db.Date
+  createdById        String       @map("created_by") @db.Uuid
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  ownerOrg    Organisation     @relation(fields: [ownerOrgId], references: [id])
+  proceedings Proceeding[]
+  parties     Party[]
+  assignments CaseAssignment[]
+  invitations Invitation[]
+  documents   Document[]
+  events      CalendarEvent[]
+  appointments Appointment[]
+  ibbiLookups IbbiLookup[]
+
+  @@unique([ownerOrgId, internalRef])
+  @@index([debtorCin])
+  @@map("cases")
+}
+
+enum Forum {
+  NCLT
+  NCLAT
+  SUPREME_COURT
+  HIGH_COURT
+  DRT
+  OTHER
+}
+
+/// A docket in a forum (petition, appeal, IA). Several may attach to one case (PLT §2).
+model Proceeding {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId             String    @map("case_id") @db.Uuid
+  forum              Forum
+  bench              String?
+  /// As written on the order or cause list.
+  docketRaw          String    @map("docket_raw")
+  /// Upper case, single spaces: used to find duplicates.
+  docketNormalised   String    @map("docket_normalised")
+  kind               String
+  filedOn            DateTime? @map("filed_on") @db.Date
+  decidedOn          DateTime? @map("decided_on") @db.Date
+  parentId           String?   @map("parent_id") @db.Uuid
+  createdById        String    @map("created_by") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  case   InsolvencyCase  @relation(fields: [caseId], references: [id])
+  parent Proceeding?     @relation("Appeal", fields: [parentId], references: [id])
+  appeals Proceeding[]   @relation("Appeal")
+  events CalendarEvent[]
+
+  @@unique([caseId, forum, docketNormalised])
+  @@map("proceedings")
+}
+
+enum PartyKind {
+  CORPORATE_DEBTOR
+  FINANCIAL_CREDITOR
+  OPERATIONAL_CREDITOR
+  SUSPENDED_DIRECTOR
+  RESOLUTION_APPLICANT
+  OTHER
+}
+
+/// Someone with a stake in the case. A person acts for a party through an assignment.
+model Party {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId     String    @map("case_id") @db.Uuid
+  kind       PartyKind
+  name       String
+  /// CIN, PAN, LLPIN or similar, where known.
+  identifier String?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  case InsolvencyCase @relation(fields: [caseId], references: [id])
+
+  @@map("parties")
+}
+
+// ---- Access: capacities, assignments and invitations ---------------------------------------
+
+/// The capacity in which a person acts on a case. One person may hold several (SSD PLT-01).
+enum Capacity {
+  IRP
+  RP
+  LIQUIDATOR
+  /// Prepares drafts and records delivery for the professional (case coordinator).
+  COORDINATOR
+  FINANCIAL_CREDITOR
+  OPERATIONAL_CREDITOR
+  SUSPENDED_DIRECTOR
+  /// Advocate acting for the represented party named on the assignment.
+  COUNSEL
+  RESOLUTION_APPLICANT
+  /// Time-limited, audited product support.
+  SUPPORT
+}
+
+enum AssignmentState {
+  /// Proposed by a coordinator; waits for the appointed professional's approval.
+  PROPOSED
+  ACTIVE
+  ENDED
+  REVOKED
+}
+
+model CaseAssignment {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId             String          @map("case_id") @db.Uuid
+  userId             String          @map("user_id") @db.Uuid
+  capacity           Capacity
+  /// The party this person acts for (creditor, director, applicant, or counsel's client).
+  representedPartyId String?         @map("represented_party_id") @db.Uuid
+  /// What authorises this access: appointment order, board resolution, vakalatnama …
+  authorityNote      String          @map("authority_note")
+  authorityDocId     String?         @map("authority_doc_id") @db.Uuid
+  effectiveFrom      DateTime        @default(now()) @map("effective_from") @db.Timestamptz(3)
+  effectiveTo        DateTime?       @map("effective_to") @db.Timestamptz(3)
+  state              AssignmentState
+  proposedById       String          @map("proposed_by") @db.Uuid
+  approvedById       String?         @map("approved_by") @db.Uuid
+  approvedAt         DateTime?       @map("approved_at") @db.Timestamptz(3)
+  endedReason        String?         @map("ended_reason")
+  /// For a case team member: what they make and check on this case (set by the appointed professional). Null: the seat's defaults.
+  rights             Json?
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  case InsolvencyCase @relation(fields: [caseId], references: [id])
+  user AppUser        @relation("AssignedUser", fields: [userId], references: [id])
+
+  @@index([userId, state])
+  @@index([caseId, state])
+  @@map("case_assignments")
+}
+
+enum InvitationState {
+  PENDING
+  ACCEPTED
+  CANCELLED
+}
+
+/// A single-use, time-limited offer of a scoped assignment, bound to one email (PLT §2).
+model Invitation {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId             String          @map("case_id") @db.Uuid
+  email              String
+  capacity           Capacity
+  representedPartyId String?         @map("represented_party_id") @db.Uuid
+  authorityNote      String          @map("authority_note")
+  /// SHA-256 of the token; the token itself is only ever in the invitation link.
+  tokenHash          String          @unique @map("token_hash")
+  expiresAt          DateTime        @map("expires_at") @db.Timestamptz(3)
+  state              InvitationState @default(PENDING)
+  invitedById        String          @map("invited_by") @db.Uuid
+  /// Set when the appointed professional sent or approved the invitation: accepting then grants
+  /// access at once. Otherwise the assignment waits for approval after acceptance.
+  preApprovedById    String?         @map("pre_approved_by") @db.Uuid
+  acceptedById       String?         @map("accepted_by") @db.Uuid
+  acceptedAt         DateTime?       @map("accepted_at") @db.Timestamptz(3)
+  assignmentId       String?         @map("assignment_id") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  case InsolvencyCase @relation(fields: [caseId], references: [id])
+
+  @@index([caseId, state])
+  @@map("invitations")
+}
+
+// ---- Documents -----------------------------------------------------------------------------
+
+/// Who may see a document on the case (PLT "Authority and access").
+enum Audience {
+  /// The appointed professional, coordinators and support.
+  TEAM
+  /// Everyone with an active assignment on the case.
+  PARTICIPANTS
+  /// The team plus those acting for one party (that party's representatives and counsel).
+  PARTY
+  /// The directors' room: shared by a suspended director or a director's advocate with chosen
+  /// directors and advocates (DocumentShare rows). Not seen by the RP's team. Documents only.
+  DIRECTORS
+  /// The data room: the RP's team and the resolution applicants on the case.
+  APPLICANTS
+  /// Private to one party (its representatives and counsel); not the RP's team. Used for a
+  /// resolution applicant's own drafts, valuation and guarantees.
+  PRIVATE
+}
+
+enum DocumentSource {
+  UPLOAD
+  /// Downloaded from ibbi.gov.in. IBBI does not authenticate court orders it lists.
+  IBBI
+}
+
+enum Verification {
+  /// Uploaded by a user; not checked against an issuer.
+  UNVERIFIED
+  /// A copy from IBBI's website: source URL, time and hash recorded; not checked against the issuer.
+  IBBI_COPY
+  /// Compared with the issuing court or tribunal's copy.
+  ISSUER_MATCHED
+}
+
+model Document {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId        String         @map("case_id") @db.Uuid
+  title         String
+  /// For example PUBLIC_ANNOUNCEMENT, CLAIMS_LIST, EOI, ORDER, APPOINTMENT, OTHER.
+  category      String
+  audience      Audience
+  /// Required when audience is PARTY.
+  partyId       String?        @map("party_id") @db.Uuid
+  source        DocumentSource
+  sourceUrl     String?        @map("source_url")
+  createdById   String         @map("created_by") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  case     InsolvencyCase    @relation(fields: [caseId], references: [id])
+  versions DocumentVersion[]
+  shares   DocumentShare[]
+
+  @@index([caseId])
+  @@map("documents")
+}
+
+/// A document in the directors' room sent to one person, and whether they have reviewed it.
+model DocumentShare {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId     String    @map("case_id") @db.Uuid
+  documentId String    @map("document_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  sharedById String    @map("shared_by") @db.Uuid
+  message    String?
+  /// Null until the person marks it reviewed; cleared again when a new version is added.
+  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  document Document @relation(fields: [documentId], references: [id])
+
+  @@unique([documentId, userId])
+  @@index([caseId, userId])
+  @@map("document_shares")
+}
+
+enum ScanVerdict {
+  PENDING
+  CLEAN
+  INFECTED
+  FAILED
+}
+
+/// Immutable once written, except its malware verdict (enforced in protect.sql).
+model DocumentVersion {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId      String       @map("document_id") @db.Uuid
+  caseId          String       @map("case_id") @db.Uuid
+  versionNo       Int          @map("version_no")
+  fileName        String       @map("file_name")
+  contentType     String       @map("content_type")
+  size            Int
+  sha256          String
+  storageKey      String       @map("storage_key")
+  scanVerdict     ScanVerdict  @default(PENDING) @map("scan_verdict")
+  verification    Verification
+  /// When the copy was taken from its source (IBBI downloads).
+  sourceFetchedAt DateTime?    @map("source_fetched_at") @db.Timestamptz(3)
+  uploadedById    String       @map("uploaded_by") @db.Uuid
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  document Document @relation(fields: [documentId], references: [id])
+
+  @@unique([documentId, versionNo])
+  @@map("document_versions")
+}
+
+// ---- Calendar ------------------------------------------------------------------------------
+
+enum EventType {
+  COC_MEETING
+  TRIBUNAL_HEARING
+  DEADLINE
+  OTHER
+}
+
+/// A listed date is not a verified date (SC-04, TRB-01).
+enum EventState {
+  PROPOSED
+  VERIFIED
+  LINK_UNAVAILABLE
+  PHYSICAL_ONLY
+  CANCELLED
+  /// Replaced by a rescheduled event; kept so the earlier schedule is never lost.
+  SUPERSEDED
+}
+
+model CalendarEvent {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId        String     @map("case_id") @db.Uuid
+  proceedingId  String?    @map("proceeding_id") @db.Uuid
+  type          EventType
+  title         String
+  startsAt      DateTime   @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime?  @map("ends_at") @db.Timestamptz(3)
+  timezone      String     @default("Asia/Kolkata")
+  audience      Audience
+  partyId       String?    @map("party_id") @db.Uuid
+  state         EventState
+  /// Tribunal's official joining route (NCLT/NCLAT VC link or cause-list page).
+  officialUrl   String?    @map("official_url")
+  /// Meeting provider link (Zoom/Teams), kept separate from the official route.
+  providerUrl   String?    @map("provider_url")
+  /// Item number on the cause list, for hearings.
+  itemNo        String?    @map("item_no")
+  source        String?
+  checkedById   String?    @map("checked_by") @db.Uuid
+  checkedAt     DateTime?  @map("checked_at") @db.Timestamptz(3)
+  supersedesId  String?    @unique @map("supersedes_id") @db.Uuid
+  createdById   String     @map("created_by") @db.Uuid
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  case       InsolvencyCase @relation(fields: [caseId], references: [id])
+  proceeding Proceeding?    @relation(fields: [proceedingId], references: [id])
+  supersedes CalendarEvent? @relation("Reschedule", fields: [supersedesId], references: [id])
+  supersededBy CalendarEvent? @relation("Reschedule")
+
+  @@index([caseId, startsAt])
+  @@map("calendar_events")
+}
+
+// ---- IBBI look-ups -------------------------------------------------------------------------
+
+/// Each request made to IBBI's CIRP Corner page for a CIN, with what was found.
+model IbbiLookup {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cin           String
+  url           String
+  caseId        String?         @map("case_id") @db.Uuid
+  requestedById String          @map("requested_by") @db.Uuid
+  fetchedAt     DateTime        @default(now()) @map("fetched_at") @db.Timestamptz(3)
+  httpStatus    Int             @map("http_status")
+  pageSha256    String?         @map("page_sha256")
+  /// Parsed summary: debtor name, professional, claims versions, section and PDF links.
+  summary       Json
+
+  case InsolvencyCase? @relation(fields: [caseId], references: [id])
+
+  @@index([cin, fetchedAt])
+  @@map("ibbi_lookups")
+}
+
+// ---- Audit ---------------------------------------------------------------------------------
+
+/// Append-only and hash-chained per case (case_id null: account-level events). See audit/chain.ts.
+model AuditEvent {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId        String?  @map("case_id") @db.Uuid
+  /// Position in the case's chain, from 1.
+  seq           Int
+  actorId       String?  @map("actor_id") @db.Uuid
+  /// The capacity the actor claimed when acting (PLT §2: "preserve the capacity claimed").
+  capacity      String?
+  action        String
+  entityType    String   @map("entity_type")
+  entityId      String?  @map("entity_id")
+  details       Json
+  correlationId String?  @map("correlation_id")
+  at            DateTime @map("at") @db.Timestamptz(3)
+  prevHash      String   @map("prev_hash")
+  hash          String
+
+  @@unique([caseId, seq])
+  @@map("audit_events")
+}
+
+// ---- M2: Committee of Creditors -----------------------------------------------------------
+// AGIRCP-SSD-PKG-001 §4–§6. Legal parameters come from the CoC rule pack (src/coc/rulepack.ts);
+// each meeting and resolution records the pack id and version it was evaluated under.
+
+enum RegisterStatus {
+  /// Imported and checked; not yet approved by the appointed professional.
+  DRAFT
+  APPROVED
+  /// Replaced by a later approved version. Meetings and votes keep the version they pinned.
+  SUPERSEDED
+}
+
+/// One imported version of the creditor register, kept exactly as checked (COC-01).
+model CreditorRegisterVersion {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId         String         @map("case_id") @db.Uuid
+  versionNo      Int            @map("version_no")
+  sourceFileName String         @map("source_file_name")
+  /// SHA-256 of the uploaded file's bytes.
+  sourceHash     String         @map("source_hash")
+  status         RegisterStatus @default(DRAFT)
+  /// The date from which this register applies (e.g. the date of the verified list of claims).
+  effectiveAt    DateTime       @map("effective_at") @db.Date
+  totals         Json
+  /// Line and total findings from the import check (errors block approval).
+  issues         Json
+  uploadedById   String         @map("uploaded_by") @db.Uuid
+  checkedById    String?        @map("checked_by") @db.Uuid
+  checkedAt      DateTime?      @map("checked_at") @db.Timestamptz(3)
+  approvedById   String?        @map("approved_by") @db.Uuid
+  approvedAt     DateTime?      @map("approved_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  entitlements CreditorEntitlement[]
+
+  @@unique([caseId, versionNo])
+  @@map("creditor_register_versions")
+}
+
+/// One line of a register version: who attends for which party, and whether and with what weight they vote.
+model CreditorEntitlement {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  registerVersionId String   @map("register_version_id") @db.Uuid
+  caseId            String   @map("case_id") @db.Uuid
+  line              Int
+  partyRef          String   @map("party_ref")
+  partyName         String   @map("party_name")
+  category          String
+  relatedParty      Boolean  @map("related_party")
+  email             String
+  admittedAmount    Decimal? @map("admitted_amount") @db.Decimal(24, 4)
+  /// Percentage with four decimals ("60" = 60%).
+  votingShare       Decimal  @map("voting_share") @db.Decimal(9, 4)
+  votes             Boolean
+  evidenceRef       String?  @map("evidence_ref")
+
+  register CreditorRegisterVersion @relation(fields: [registerVersionId], references: [id])
+
+  @@unique([registerVersionId, partyRef, email])
+  @@index([caseId, email])
+  @@map("creditor_entitlements")
+}
+
+enum MeetingStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED_FOR_NOTICE
+  ISSUED
+  IN_SESSION
+  HELD
+  ADJOURNED
+  CANCELLED
+}
+
+enum MeetingMode {
+  IN_PERSON
+  VIDEO
+  HYBRID
+}
+
+/// A sitting of the Committee of Creditors. An adjourned sitting links to the next one.
+model CocMeeting {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId             String        @map("case_id") @db.Uuid
+  /// 1 for the first meeting of the CoC, and so on.
+  seq                Int
+  title              String
+  scheduledAt        DateTime      @map("scheduled_at") @db.Timestamptz(3)
+  mode               MeetingMode
+  venue              String?
+  /// Video meeting link (Zoom/Teams); kept out of documents and shown only to invitees.
+  providerUrl        String?       @map("provider_url")
+  status             MeetingStatus @default(DRAFT)
+  /// The approval relied on for shorter notice, if any (who, when, how recorded).
+  shortNoticeApproval String?      @map("short_notice_approval")
+  calendarEventId    String?       @map("calendar_event_id") @db.Uuid
+  adjournedToId      String?       @unique @map("adjourned_to_id") @db.Uuid
+  version            Int           @default(1)
+  createdById        String        @map("created_by") @db.Uuid
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  items       CocAgendaItem[]
+  notices     NoticePackVersion[]
+  attendance  AttendanceInterval[]
+  resolutions CocResolution[]
+  adjournedTo CocMeeting?   @relation("Adjournment", fields: [adjournedToId], references: [id])
+  adjournedFrom CocMeeting? @relation("Adjournment")
+
+  @@unique([caseId, seq])
+  @@map("coc_meetings")
+}
+
+model CocAgendaItem {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  meetingId       String   @map("meeting_id") @db.Uuid
+  caseId          String   @map("case_id") @db.Uuid
+  seq             Int
+  title           String
+  /// The proposed resolution or the matter for discussion.
+  wording         String
+  /// Rule pack resolution class (ROUTINE, RESOLUTION_PLAN …) when the item is put to vote.
+  resolutionClass String?  @map("resolution_class")
+  /// The resolution-bank template the item started from (coc/resolution-bank.ts): brings creditors' "before you vote".
+  templateKey     String?  @map("template_key")
+  createdById     String   @map("created_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  meeting CocMeeting @relation(fields: [meetingId], references: [id])
+
+  @@unique([meetingId, seq])
+  @@map("coc_agenda_items")
+}
+
+enum NoticeStatus {
+  DRAFT
+  APPROVED
+  ISSUED
+  SUPERSEDED
+}
+
+/// The notice and papers exactly as approved: agenda wording, paper hashes, recipients and the
+/// register version, pinned together with one hash (COC-02).
+model NoticePackVersion {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  meetingId         String       @map("meeting_id") @db.Uuid
+  caseId            String       @map("case_id") @db.Uuid
+  versionNo         Int          @map("version_no")
+  status            NoticeStatus @default(DRAFT)
+  registerVersionId String       @map("register_version_id") @db.Uuid
+  rulePackId        String       @map("rule_pack_id")
+  rulePackVersion   Int          @map("rule_pack_version")
+  /// [{ seq, title, wording, resolutionClass }]
+  items             Json
+  /// [{ documentId, versionNo, sha256, title }]
+  papers            Json
+  /// [{ partyRef, partyName, email, category }]
+  recipients        Json
+  noticeCheck       Json         @map("notice_check")
+  packHash          String       @map("pack_hash")
+  checkedById       String?      @map("checked_by") @db.Uuid
+  checkedAt         DateTime?    @map("checked_at") @db.Timestamptz(3)
+  approvedById      String?      @map("approved_by") @db.Uuid
+  approvedAt        DateTime?    @map("approved_at") @db.Timestamptz(3)
+  issuedAt          DateTime?    @map("issued_at") @db.Timestamptz(3)
+  createdById       String       @map("created_by") @db.Uuid
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  meeting    CocMeeting        @relation(fields: [meetingId], references: [id])
+  dispatches DispatchAttempt[]
+
+  @@unique([meetingId, versionNo])
+  @@map("notice_pack_versions")
+}
+
+enum DispatchStatus {
+  /// Recorded as due to be sent; nothing sent yet.
+  INTENDED
+  SENT
+  FAILED
+  /// Delivered outside the system (by hand, courier, the RP's own email) with evidence noted.
+  DELIVERED_MANUALLY
+}
+
+/// One intent per recipient per notice version; each attempt and its result recorded (COC-02).
+model DispatchAttempt {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  noticeVersionId String         @map("notice_version_id") @db.Uuid
+  caseId          String         @map("case_id") @db.Uuid
+  partyRef        String         @map("party_ref")
+  email           String
+  channel         String
+  status          DispatchStatus
+  /// Provider message id, or a note of the manual delivery evidence.
+  receipt         String?
+  error           String?
+  recordedById    String         @map("recorded_by") @db.Uuid
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  notice NoticePackVersion @relation(fields: [noticeVersionId], references: [id])
+
+  @@unique([noticeVersionId, partyRef, email])
+  @@map("dispatch_attempts")
+}
+
+/// A period during which someone attended for an entitlement. A reconnection adds an interval (COC-03).
+model AttendanceInterval {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  meetingId     String    @map("meeting_id") @db.Uuid
+  caseId        String    @map("case_id") @db.Uuid
+  entitlementId String    @map("entitlement_id") @db.Uuid
+  attendeeName  String    @map("attendee_name")
+  joinedAt      DateTime  @map("joined_at") @db.Timestamptz(3)
+  leftAt        DateTime? @map("left_at") @db.Timestamptz(3)
+  /// MANUAL (recorded by the coordinator) or the meeting provider's report.
+  source        String
+  recordedById  String    @map("recorded_by") @db.Uuid
+  note          String?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  meeting CocMeeting @relation(fields: [meetingId], references: [id])
+
+  @@index([meetingId])
+  @@map("attendance_intervals")
+}
+
+enum ResolutionStatus {
+  PREPARED
+  OPEN
+  CLOSED
+  /// Outcome confirmed by the appointed professional under an approved rule pack.
+  CONFIRMED
+}
+
+/// A resolution put to vote: wording, register version, threshold class and window pinned (COC-06).
+model CocResolution {
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  meetingId         String           @map("meeting_id") @db.Uuid
+  caseId            String           @map("case_id") @db.Uuid
+  agendaItemId      String           @map("agenda_item_id") @db.Uuid
+  wording           String
+  resolutionClass   String           @map("resolution_class")
+  registerVersionId String           @map("register_version_id") @db.Uuid
+  rulePackId        String           @map("rule_pack_id")
+  rulePackVersion   Int              @map("rule_pack_version")
+  opensAt           DateTime         @map("opens_at") @db.Timestamptz(3)
+  closesAt          DateTime         @map("closes_at") @db.Timestamptz(3)
+  status            ResolutionStatus @default(PREPARED)
+  /// The tally as confirmed (for, against, abstained, not voted, denominator, explanation).
+  outcome           Json?
+  confirmedById     String?          @map("confirmed_by") @db.Uuid
+  confirmedAt       DateTime?        @map("confirmed_at") @db.Timestamptz(3)
+  createdById       String           @map("created_by") @db.Uuid
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  meeting CocMeeting @relation(fields: [meetingId], references: [id])
+  ballots Ballot[]
+
+  @@unique([meetingId, agendaItemId])
+  @@map("coc_resolutions")
+}
+
+enum BallotChoice {
+  FOR
+  AGAINST
+  ABSTAIN
+}
+
+/// A vote as cast or as recorded from an approved external route, never edited: a correction is a new ballot.
+model Ballot {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resolutionId   String       @map("resolution_id") @db.Uuid
+  caseId         String       @map("case_id") @db.Uuid
+  entitlementId  String       @map("entitlement_id") @db.Uuid
+  choice         BallotChoice
+  castAt         DateTime     @map("cast_at") @db.Timestamptz(3)
+  replacesId     String?      @unique @map("replaces_id") @db.Uuid
+  /// DIRECT (cast by the creditor's representative here) or RECORDED (entered by the RP's team from evidence).
+  source         String
+  evidence       String?
+  /// Client-supplied key so a retried request records one ballot only.
+  idempotencyKey String       @map("idempotency_key")
+  castById       String       @map("cast_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  resolution CocResolution @relation(fields: [resolutionId], references: [id])
+
+  @@unique([resolutionId, idempotencyKey])
+  @@map("ballots")
+}
+
+// ---- M3: minutes and actions ----------------------------------------------------------------
+
+enum MinutesStatus {
+  DRAFT
+  IN_REVIEW
+  CIRCULATED
+  AUTHENTICATED
+  LOCKED
+  /// Replaced by an authenticated correction; kept with its link and reason.
+  SUPERSEDED
+}
+
+/// One version of a meeting's minutes. Text changes only while DRAFT (enforced in protect.sql).
+model MinutesVersion {
+  id                     String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  meetingId              String        @map("meeting_id") @db.Uuid
+  caseId                 String        @map("case_id") @db.Uuid
+  versionNo              Int           @map("version_no")
+  status                 MinutesStatus @default(DRAFT)
+  body                   String
+  /// SHA-256 of the body, fixed when the minutes are circulated.
+  bodyHash               String?       @map("body_hash")
+  supersedesId           String?       @unique @map("supersedes_id") @db.Uuid
+  correctionReason       String?       @map("correction_reason")
+  preparedById           String        @map("prepared_by") @db.Uuid
+  reviewedById           String?       @map("reviewed_by") @db.Uuid
+  circulatedAt           DateTime?     @map("circulated_at") @db.Timestamptz(3)
+  authenticatedById      String?       @map("authenticated_by") @db.Uuid
+  authenticatedAt        DateTime?     @map("authenticated_at") @db.Timestamptz(3)
+  /// How they were authenticated (signed by the chair on …, digital signature reference …).
+  authenticationEvidence String?       @map("authentication_evidence")
+  lockedAt               DateTime?     @map("locked_at") @db.Timestamptz(3)
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  supersedes   MinutesVersion? @relation("Correction", fields: [supersedesId], references: [id])
+  supersededBy MinutesVersion? @relation("Correction")
+
+  @@unique([meetingId, versionNo])
+  @@map("minutes_versions")
+}
+
+enum ActionStatus {
+  OPEN
+  DONE
+  DROPPED
+}
+
+/// Something to be done because of a decision or order, with an owner, a due date and evidence (REUSE-04).
+model CaseAction {
+  id               String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId           String       @map("case_id") @db.Uuid
+  /// RESOLUTION, MEETING, ORDER or OTHER.
+  sourceType       String       @map("source_type")
+  sourceId         String?      @map("source_id") @db.Uuid
+  /// Readable source, e.g. "CoC meeting 3, item 2 (passed)".
+  sourceLabel      String       @map("source_label")
+  title            String
+  detail           String?
+  ownerName        String       @map("owner_name")
+  ownerUserId      String?      @map("owner_user_id") @db.Uuid
+  dueOn            DateTime     @map("due_on") @db.Date
+  status           ActionStatus @default(OPEN)
+  evidenceRequired Boolean      @default(true) @map("evidence_required")
+  evidence         String?
+  completedOn      DateTime?    @map("completed_on") @db.Date
+  completedById    String?      @map("completed_by") @db.Uuid
+  droppedReason    String?      @map("dropped_reason")
+  createdById      String       @map("created_by") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId, status])
+  @@map("case_actions")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Appointment of the insolvency professional (IRP → RP, individual IP or IPE)
+// ---------------------------------------------------------------------------------------------
+
+enum AppointmentRole {
+  IRP
+  RP
+  LIQUIDATOR
+}
+
+enum AppointeeType {
+  /// An individual insolvency professional (VRC's pilot cases).
+  INDIVIDUAL
+  /// An insolvency professional entity appointed, acting through a named partner or director.
+  IPE
+}
+
+enum AppointmentStatus {
+  IN_OFFICE
+  /// IRP not yet confirmed or replaced by the CoC: continues with all the RP's functions.
+  DEEMED_RP
+  CONFIRMED_AS_RP
+  REPLACED
+  ENDED
+}
+
+/// Who holds the appointment on the case, under which order, and how it ended.
+model Appointment {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId           String            @map("case_id") @db.Uuid
+  role             AppointmentRole
+  appointeeType    AppointeeType     @map("appointee_type")
+  /// The individual professional (for an IPE: the authorised partner or director).
+  userId           String            @map("user_id") @db.Uuid
+  ipName           String            @map("ip_name")
+  ipRegNo          String            @map("ip_reg_no")
+  /// Authorisation for assignment (AFA) reference, if recorded.
+  afaRef           String?           @map("afa_ref")
+  ipeName          String?           @map("ipe_name")
+  ipeRegNo         String?           @map("ipe_reg_no")
+  /// The organisation in AG Insolvency that is the IPE, for the independence check.
+  ipeOrgId         String?           @map("ipe_org_id") @db.Uuid
+  orderRef         String            @map("order_ref")
+  orderDate        DateTime          @map("order_date") @db.Date
+  status           AppointmentStatus @default(IN_OFFICE)
+  /// The confirmed CoC decision that appointed or replaced (s.22).
+  decisionId       String?           @map("decision_id") @db.Uuid
+  /// The Adjudicating Authority's order that replaced the professional.
+  endOrderRef      String?           @map("end_order_ref")
+  endedOn          DateTime?         @map("ended_on") @db.Date
+  formThreeFiledOn DateTime?         @map("form_three_filed_on") @db.Date
+  /// Hand-over list: [{ item, done, doneOn, note }].
+  handover         Json?
+  /// Fees and costs of the IRP placed for CoC ratification: { amount, placedOn, decisionId, ratified }.
+  feeRatification  Json?             @map("fee_ratification")
+  notes            String?
+  /// The record this one follows (RP record after a confirmed IRP; new RP after a replacement).
+  previousId       String?           @map("previous_id") @db.Uuid
+  createdById      String            @map("created_by") @db.Uuid
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  case InsolvencyCase @relation(fields: [caseId], references: [id])
+
+  @@index([caseId, status])
+  @@map("appointments")
+}
+
+// ---------------------------------------------------------------------------------------------
+// CIRP clock (extensions and exclusions ordered by the Adjudicating Authority) and statutory forms
+// ---------------------------------------------------------------------------------------------
+
+enum TimelineKind {
+  EXTENSION
+  EXCLUSION
+}
+
+/// An order that extends the CIRP period or excludes days from it. The 180 days run from the commencement date.
+model CirpTimelineEntry {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId      String       @map("case_id") @db.Uuid
+  kind        TimelineKind
+  days        Int
+  orderRef    String       @map("order_ref")
+  orderDate   DateTime     @map("order_date") @db.Date
+  /// The CoC decision (66%) on which the extension was sought, if recorded.
+  decisionId  String?      @map("decision_id") @db.Uuid
+  documentId  String?      @map("document_id") @db.Uuid
+  createdById String       @map("created_by") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId])
+  @@map("cirp_timeline_entries")
+}
+
+enum FilingStatus {
+  PREPARED
+  CHECKED
+  APPROVED
+  FILED
+}
+
+/// A form filed with IBBI by the IRP/RP (CP-1 … CP-5, Form III): prepared, checked, approved, then filed with its acknowledgement.
+model StatutoryFiling {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId        String       @map("case_id") @db.Uuid
+  formCode      String       @map("form_code")
+  /// Month for CP-5 (YYYY-MM); otherwise the event, e.g. "CoC report filed 2026-11-28".
+  period        String
+  eventOn       DateTime     @map("event_on") @db.Date
+  dueOn         DateTime     @map("due_on") @db.Date
+  status        FilingStatus @default(PREPARED)
+  preparedById  String       @map("prepared_by") @db.Uuid
+  checkedById   String?      @map("checked_by") @db.Uuid
+  approvedById  String?      @map("approved_by") @db.Uuid
+  filedOn       DateTime?    @map("filed_on") @db.Date
+  /// Acknowledgement or reference number shown by the IBBI portal.
+  ackRef        String?      @map("ack_ref")
+  ackDocumentId String?      @map("ack_document_id") @db.Uuid
+  notes         String?
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([caseId, formCode, period])
+  @@index([caseId, status])
+  @@map("statutory_filings")
+}
+
+// ---------------------------------------------------------------------------------------------
+// CIRP cost register (the accountant spends on behalf of the corporate debtor; the RP's fee,
+// office and staff charges, and reimbursements; placed before the CoC for ratification)
+// ---------------------------------------------------------------------------------------------
+
+enum CostCategory {
+  /// The appointed professional's fee for the period.
+  RP_FEE
+  /// Office and staff charges of the professional's practice billed to the CD.
+  OFFICE_STAFF
+  /// Expenses paid by the professional or practice for the CD, to be reimbursed.
+  REIMBURSEMENT
+  /// Valuers, counsel, forensic auditors and other professionals engaged for the process.
+  PROFESSIONAL_FEES
+  /// Costs of running the CD as a going concern during the process.
+  GOING_CONCERN
+  /// Interim finance and its cost.
+  INTERIM_FINANCE
+  OTHER
+}
+
+enum CostStatus {
+  PREPARED
+  CHECKED
+  APPROVED
+  /// Placed before the CoC; ratified when linked to a confirmed decision.
+  RATIFIED
+  REJECTED
+}
+
+model CostEntry {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId         String       @map("case_id") @db.Uuid
+  category       CostCategory
+  description    String
+  /// Who is paid (vendor, the professional's practice …).
+  payee          String
+  /// Period the cost belongs to (YYYY-MM), for fees and recurring charges.
+  period         String?
+  spentOn        DateTime     @map("spent_on") @db.Date
+  /// Exact rupees, 2 decimals.
+  amount         Decimal      @db.Decimal(16, 2)
+  gstAmount      Decimal      @default(0) @map("gst_amount") @db.Decimal(16, 2)
+  /// Voucher, invoice or receipt in the case's documents.
+  voucherDocId   String?      @map("voucher_doc_id") @db.Uuid
+  voucherRef     String?      @map("voucher_ref")
+  /// Paid from the CD's account (true) or by the professional/practice to be reimbursed (false).
+  paidByCd       Boolean      @default(true) @map("paid_by_cd")
+  status         CostStatus   @default(PREPARED)
+  preparedById   String       @map("prepared_by") @db.Uuid
+  checkedById    String?      @map("checked_by") @db.Uuid
+  approvedById   String?      @map("approved_by") @db.Uuid
+  /// The confirmed CoC decision that ratified this cost (as part of a batch).
+  decisionId     String?      @map("decision_id") @db.Uuid
+  rejectedReason String?      @map("rejected_reason")
+  /// Reference in AG Books when the entry came from or was posted to the CD's books there.
+  agBooksRef     String?      @map("ag_books_ref")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([caseId, status])
+  @@index([caseId, period])
+  @@map("cost_entries")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Process plan: milestones from the model timeline, avoidance transactions, resolution plans
+// ---------------------------------------------------------------------------------------------
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  NOT_APPLICABLE
+}
+
+/// One step of the case's process plan; the definition (title, model day) comes from the milestone pack.
+model CaseMilestone {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId      String          @map("case_id") @db.Uuid
+  key         String
+  packId      String          @map("pack_id")
+  packVersion Int             @map("pack_version")
+  status      MilestoneStatus @default(PENDING)
+  /// Case-specific due date set by the team (otherwise the model date applies).
+  dueOn       DateTime?       @map("due_on") @db.Date
+  doneOn      DateTime?       @map("done_on") @db.Date
+  ownerUserId String?         @map("owner_user_id") @db.Uuid
+  ownerName   String?         @map("owner_name")
+  evidence    String?
+  note        String?
+  updatedById String?         @map("updated_by") @db.Uuid
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([caseId, key])
+  @@map("case_milestones")
+}
+
+enum PufeKind {
+  PREFERENTIAL
+  UNDERVALUED
+  FRAUDULENT
+  EXTORTIONATE
+}
+
+enum PufeStatus {
+  SUSPECTED
+  UNDER_REVIEW
+  DETERMINED
+  APPLICATION_FILED
+  ORDERED
+  DROPPED
+}
+
+/// A preferential, undervalued, fraudulent or extortionate transaction under review (reg. 35A).
+model AvoidanceTransaction {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId          String     @map("case_id") @db.Uuid
+  kind            PufeKind
+  counterparty    String
+  relatedParty    Boolean    @default(false) @map("related_party")
+  description     String
+  amount          Decimal?   @db.Decimal(16, 2)
+  transactionOn   DateTime?  @map("transaction_on") @db.Date
+  status          PufeStatus @default(SUSPECTED)
+  auditorName     String?    @map("auditor_name")
+  opinionOn       DateTime?  @map("opinion_on") @db.Date
+  determinationOn DateTime?  @map("determination_on") @db.Date
+  applicationRef  String?    @map("application_ref")
+  applicationOn   DateTime?  @map("application_on") @db.Date
+  orderRef        String?    @map("order_ref")
+  orderOn         DateTime?  @map("order_on") @db.Date
+  /// Documents (forensic report, application, order) by id.
+  evidenceDocIds  Json?      @map("evidence_doc_ids")
+  droppedReason   String?    @map("dropped_reason")
+  /// Suspended directors (their party ids) whom the transaction concerns.
+  concernsPartyIds String[]  @default([]) @map("concerns_party_ids")
+  /// Shown to those directors before an application is filed (e.g. to ask for their explanation).
+  sharedWithConcerned Boolean @default(false) @map("shared_with_concerned")
+  createdById     String     @map("created_by") @db.Uuid
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([caseId, status])
+  @@map("avoidance_transactions")
+}
+
+/// A suspended director's own defence notes on the case (in general, or on one PUFE transaction).
+/// Private to that director's party (and counsel bound to it); never shown to the RP or others.
+model DirectorDefence {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId        String   @map("case_id") @db.Uuid
+  partyId       String   @map("party_id") @db.Uuid
+  transactionId String?  @map("transaction_id") @db.Uuid
+  title         String
+  body          String
+  createdById   String   @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([caseId, partyId])
+  @@map("director_defences")
+}
+
+enum PlanStatus {
+  RECEIVED
+  COMPLIANT
+  NON_COMPLIANT
+  PUT_TO_VOTE
+  APPROVED_BY_COC
+  REJECTED_BY_COC
+  SUBMITTED_TO_AA
+  APPROVED_BY_AA
+  WITHDRAWN
+}
+
+/// A resolution plan received from a prospective resolution applicant.
+model ResolutionPlan {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId         String     @map("case_id") @db.Uuid
+  applicantName  String     @map("applicant_name")
+  /// Party record of the applicant, when they have access to the case.
+  applicantPartyId String?  @map("applicant_party_id") @db.Uuid
+  receivedOn     DateTime   @map("received_on") @db.Date
+  planValue      Decimal?   @map("plan_value") @db.Decimal(16, 2)
+  status         PlanStatus @default(RECEIVED)
+  complianceNote String?    @map("compliance_note")
+  decisionId     String?    @map("decision_id") @db.Uuid
+  orderRef       String?    @map("order_ref")
+  orderOn        DateTime?  @map("order_on") @db.Date
+  documentId     String?    @map("document_id") @db.Uuid
+  notes          String?
+  /// Distribution under the plan by class of stakeholder: [{ cls, admitted, payable }] (rupees as text).
+  /// Shown to creditors once the CoC has approved the plan.
+  distribution   Json?
+  createdById    String     @map("created_by") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([caseId, status])
+  @@map("resolution_plans")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Corporate (background, Information Memorandum, directors, shareholding, RP-added sections) and contacts
+// ---------------------------------------------------------------------------------------------
+
+enum SectionAudience {
+  /// The professional's team only.
+  TEAM
+  /// Everyone on the case.
+  PARTICIPANTS
+  /// The team and prospective resolution applicants (the Information Memorandum).
+  RESOLUTION_APPLICANTS
+}
+
+/// One section of the corporate debtor's profile: text, an optional table and documents.
+model CorporateSection {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId      String          @map("case_id") @db.Uuid
+  /// BACKGROUND, IM, DIRECTORS, SHP, or CUSTOM-<slug> for sections the RP adds.
+  key         String
+  title       String
+  seq         Int             @default(100)
+  audience    SectionAudience @default(TEAM)
+  body        String          @default("")
+  /// Table: { columns: string[], rows: string[][] } (directors, shareholding pattern …).
+  table       Json?
+  /// Documents attached to the section, by id.
+  documentIds Json?           @map("document_ids")
+  updatedById String?         @map("updated_by") @db.Uuid
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([caseId, key])
+  @@map("corporate_sections")
+}
+
+enum ContactFolder {
+  /// The RP / IRP and the professional's office.
+  RP_OFFICE
+  DIRECTORS
+  OPERATIONAL_CREDITORS
+  FINANCIAL_CREDITORS
+  ADVOCATES
+  RESOLUTION_APPLICANTS
+  OTHERS
+}
+
+/// A person or firm the team deals with on the case. Seen by the team only.
+model CaseContact {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId       String        @map("case_id") @db.Uuid
+  folder       ContactFolder
+  name         String
+  organisation String?
+  designation  String?
+  email        String?
+  phone        String?
+  address      String?
+  notes        String?
+  /// The party on the case this contact belongs to, if any.
+  partyId      String?       @map("party_id") @db.Uuid
+  /// Shown in the case directory that every login sees (notes never are). A person's own card is always shown.
+  shared       Boolean       @default(false)
+  /// Set when the person entered their own card ("My contact details"); one per person per case.
+  userId       String?       @map("user_id") @db.Uuid
+  createdById  String        @map("created_by") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([caseId, folder])
+  @@unique([caseId, userId])
+  @@map("case_contacts")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Operations of the corporate debtor: five-year financials, 13-week cash flow, weekly reviews
+// ---------------------------------------------------------------------------------------------
+
+/// One financial year of the corporate debtor's statements (rupees).
+model FinancialYearRecord {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId              String   @map("case_id") @db.Uuid
+  fy                  String
+  revenue             Decimal  @default(0) @db.Decimal(18, 2)
+  ebitda              Decimal  @default(0) @db.Decimal(18, 2)
+  pat                 Decimal  @default(0) @db.Decimal(18, 2)
+  netWorth            Decimal  @default(0) @map("net_worth") @db.Decimal(18, 2)
+  totalDebt           Decimal  @default(0) @map("total_debt") @db.Decimal(18, 2)
+  financeCost         Decimal  @default(0) @map("finance_cost") @db.Decimal(18, 2)
+  receivables         Decimal  @default(0) @db.Decimal(18, 2)
+  inventory           Decimal  @default(0) @db.Decimal(18, 2)
+  payables            Decimal  @default(0) @db.Decimal(18, 2)
+  cashAndBank         Decimal  @default(0) @map("cash_and_bank") @db.Decimal(18, 2)
+  relatedPartyOutflow Decimal  @default(0) @map("related_party_outflow") @db.Decimal(18, 2)
+  /// Audited statements, MCA filing (AOC-4/XBRL), management accounts, AG Books …
+  source              String?
+  updatedById         String   @map("updated_by") @db.Uuid
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([caseId, fy])
+  @@map("financial_years")
+}
+
+/// One week of the 13-week cash flow (rupees).
+model CashflowWeek {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId           String   @map("case_id") @db.Uuid
+  weekStart        DateTime @map("week_start") @db.Date
+  receipts         Decimal  @default(0) @db.Decimal(18, 2)
+  wages            Decimal  @default(0) @db.Decimal(18, 2)
+  power            Decimal  @default(0) @db.Decimal(18, 2)
+  statutory        Decimal  @default(0) @db.Decimal(18, 2)
+  criticalVendors  Decimal  @default(0) @map("critical_vendors") @db.Decimal(18, 2)
+  otherOutflow     Decimal  @default(0) @map("other_outflow") @db.Decimal(18, 2)
+  interimFinanceIn Decimal  @default(0) @map("interim_finance_in") @db.Decimal(18, 2)
+  notes            String?
+  updatedById      String   @map("updated_by") @db.Uuid
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([caseId, weekStart])
+  @@map("cashflow_weeks")
+}
+
+/// The weekly operations review the RP records (feeds the CoC pack).
+model OperationsReview {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId       String   @map("case_id") @db.Uuid
+  weekEnding   DateTime @map("week_ending") @db.Date
+  production   String?
+  sales        String?
+  cashPosition String?  @map("cash_position")
+  headcount    Int?
+  issues       String?
+  decisions    String?
+  authorId     String   @map("author_id") @db.Uuid
+  authorName   String   @map("author_name")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([caseId, weekEnding])
+  @@map("operations_reviews")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Case-law library: IBBI's published orders (Supreme Court, High Courts, NCLAT, NCLT …), indexed
+// politely, PDFs on demand. Shared by the whole practice, not per case.
+// ---------------------------------------------------------------------------------------------
+
+/// One order in IBBI's Orders section.
+model CaseLaw {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  forum       String
+  orderDate   DateTime  @map("order_date") @db.Date
+  subject     String
+  parties     String?
+  caseNo      String?   @map("case_no")
+  remarks     String?
+  pdfUrl      String?   @map("pdf_url")
+  pdfSizeKb   Int?      @map("pdf_size_kb")
+  /// Sections of the Code found in the subject (e.g. 7, 9, 12A, 30(2)).
+  sections    String[]  @default([])
+  sourcePage  String    @map("source_page")
+  /// Stored copy (storage key) once someone asked for the PDF; sha256 of it.
+  storageKey  String?   @map("storage_key")
+  sha256      String?
+  fetchedAt   DateTime? @map("fetched_at") @db.Timestamptz(3)
+  /// The practice's own reading: headnote, tags, starred.
+  headnote    String?
+  tags        String[]  @default([])
+  starred     Boolean   @default(false)
+  notedById   String?   @map("noted_by") @db.Uuid
+  /// Library: the PDF kept in full, its text read out, sections and points of law found in it.
+  pdfBytes        Int?      @map("pdf_bytes")
+  pdfPages        Int?      @map("pdf_pages")
+  pdfAttempts     Int       @default(0) @map("pdf_attempts")
+  pdfError        String?   @map("pdf_error")
+  textChars       Int?      @map("text_chars")
+  textReadAt      DateTime? @map("text_read_at") @db.Timestamptz(3)
+  /// Too little text for its pages: a scanned order that needs OCR (ViciECM or Tesseract).
+  needsOcr        Boolean   @default(false) @map("needs_ocr")
+  /// Sections of the Code cited in the order's text, most cited first.
+  textSections    String[]  @default([]) @map("text_sections")
+  /// The sections the order is mainly about (title provision, then sections discussed at length).
+  keySections     String[]  @default([]) @map("key_sections")
+  /// Points of law (keys from caselaw/issues.ts). Suggested by keyword rules until verified.
+  issues          String[]  @default([])
+  issuesVerified  Boolean   @default(false) @map("issues_verified")
+  issuesVerifiedById String? @map("issues_verified_by") @db.Uuid
+  issuesVerifiedAt DateTime? @map("issues_verified_at") @db.Timestamptz(3)
+  /// The document's id in the practice's DMS (ViciECM) once it has been sent there.
+  dmsDocId        String?   @map("dms_doc_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  text        CaseLawText?
+
+  @@unique([forum, orderDate, subject])
+  @@index([forum, orderDate])
+  @@index([pdfUrl])
+  @@index([issues], type: Gin)
+  @@index([textSections], type: Gin)
+  @@index([keySections], type: Gin)
+  @@index([sections], type: Gin)
+  @@map("case_laws")
+}
+
+/// The text read out of an order's PDF, kept apart so the index stays small. Searched with a
+/// Postgres full-text index (prisma/sql/protect.sql).
+model CaseLawText {
+  caseLawId String   @id @map("case_law_id") @db.Uuid
+  caseLaw   CaseLaw  @relation(fields: [caseLawId], references: [id])
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("case_law_texts")
+}
+
+/// Where the indexer has got to for each forum; it reads a few pages a run, newest first.
+model CaseLawCrawl {
+  forum         String    @id
+  /// Next listing page to read (1 = newest).
+  nextPage      Int       @default(1) @map("next_page")
+  /// True once the oldest page has been read; later runs then only check page 1 for new orders.
+  complete      Boolean   @default(false)
+  lastRunAt     DateTime? @map("last_run_at") @db.Timestamptz(3)
+  lastRunPages  Int       @default(0) @map("last_run_pages")
+  lastRunNew    Int       @default(0) @map("last_run_new")
+  lastError     String?   @map("last_error")
+  totalIndexed  Int       @default(0) @map("total_indexed")
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("case_law_crawls")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pre-admission: a petition before the Adjudicating Authority (s.7 / s.9 / s.10 / s.95), followed
+// by each side separately. The petition and its public timeline (hearings, orders) are shared by
+// everyone who follows it; each subscriber's matter (checklist, notes, facts as that side sees
+// them, points of law) is private to that subscriber's organisation, enforced by row-level
+// security on organisation ids (prisma/sql/protect.sql).
+// ---------------------------------------------------------------------------------------------
+
+enum PetitionStatus {
+  FILED
+  NOTICE_ISSUED
+  RESERVED
+  ADMITTED
+  DISMISSED
+  WITHDRAWN
+  SETTLED
+}
+
+enum MatterRole {
+  APPLICANT_FC
+  APPLICANT_OC
+  CORPORATE_DEBTOR
+  COUNSEL_APPLICANT
+  COUNSEL_DEBTOR
+  OBSERVER_FC
+  PROPOSED_IRP
+}
+
+enum PetitionEventKind {
+  FILED
+  HEARING
+  ORDER
+  NOTE
+}
+
+/** The public record of one petition: bench, number, section, parties, status. */
+model Petition {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bench         String
+  /// As written on the cause list, e.g. "CP (IB) No. 321/7/HDB/2026".
+  cpNumber      String         @map("cp_number")
+  /// Normalised for matching the same petition followed by several subscribers.
+  cpKey         String         @map("cp_key")
+  /// 7, 9, 10 or 95.
+  section       String
+  applicantName String         @map("applicant_name")
+  debtorName    String         @map("debtor_name")
+  debtorCin     String?        @map("debtor_cin")
+  filedOn       DateTime?      @map("filed_on") @db.Date
+  status        PetitionStatus @default(FILED)
+  admittedOn    DateTime?      @map("admitted_on") @db.Date
+  /// The CIRP case opened from this petition after admission.
+  caseId        String?        @map("case_id") @db.Uuid
+  createdById   String         @map("created_by") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  events  PetitionEvent[]
+  matters Matter[]
+
+  @@unique([bench, cpKey])
+  @@map("petitions")
+}
+
+/** Public timeline: filing, hearings, orders. Append-only; a correction is a new entry. */
+model PetitionEvent {
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  petitionId   String            @map("petition_id") @db.Uuid
+  petition     Petition          @relation(fields: [petitionId], references: [id])
+  kind         PetitionEventKind
+  eventOn      DateTime          @map("event_on") @db.Date
+  /// For a hearing: the next date fixed; for an order: what it decided.
+  title        String
+  details      String?
+  /// Status the petition moves to with this entry (an order admitting, dismissing …).
+  setsStatus   PetitionStatus?   @map("sets_status")
+  nextHearing  DateTime?         @map("next_hearing") @db.Date
+  sourceUrl    String?           @map("source_url")
+  recordedByOrgId String         @map("recorded_by_org") @db.Uuid
+  recordedById String            @map("recorded_by") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([petitionId, eventOn])
+  @@map("petition_events")
+}
+
+/** One subscriber's private file on a petition. */
+model Matter {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  petitionId  String     @map("petition_id") @db.Uuid
+  petition    Petition   @relation(fields: [petitionId], references: [id])
+  orgId       String     @map("org_id") @db.Uuid
+  role        MatterRole
+  /// For counsel: the client; for an observer: whose exposure.
+  clientName  String?    @map("client_name")
+  /// Facts as this side records them (dates of default, notice, dispute; amounts). Never shared.
+  facts       Json       @default("{}")
+  /// Checklist ticks by key: { done, note, by, at }.
+  checklist   Json       @default("{}")
+  /// Points of law this side sees as live (keys from caselaw/issues.ts).
+  issues      String[]   @default([])
+  closed      Boolean    @default(false)
+  /// For a law firm's own file: the client (one file per client on the same petition).
+  firmClientId String?   @map("firm_client_id") @db.Uuid
+  createdById String     @map("created_by") @db.Uuid
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  items MatterItem[]
+  seats MatterSeat[]
+
+  @@index([petitionId, orgId])
+  @@index([orgId])
+  @@map("matters")
+}
+
+/**
+ * An advocate (through their law firm) added to a subscriber's private file on a petition: the
+ * firm sees and works in that file. A seat is an addition to the subscription (billable).
+ */
+model MatterSeat {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  matterId    String    @map("matter_id") @db.Uuid
+  matter      Matter    @relation(fields: [matterId], references: [id])
+  /// The file's owner (copied, so row security needs no join).
+  ownerOrgId  String    @map("owner_org_id") @db.Uuid
+  /// The advocate's law firm.
+  orgId       String    @map("org_id") @db.Uuid
+  /// The advocate added (others in the firm see it through the firm's client assignment).
+  userId      String    @map("user_id") @db.Uuid
+  billable    Boolean   @default(true)
+  addedById   String    @map("added_by") @db.Uuid
+  addedAt     DateTime  @default(now()) @map("added_at") @db.Timestamptz(3)
+  removedById String?   @map("removed_by") @db.Uuid
+  removedAt   DateTime? @map("removed_at") @db.Timestamptz(3)
+
+  @@index([matterId])
+  @@index([orgId])
+  @@map("matter_seats")
+}
+
+/**
+ * A law firm's client (as a professional firm's client engagement in AGCSCM): who the client is,
+ * which advocates of the firm act for it, and since when. A firm has as many clients as it needs.
+ */
+model FirmClient {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId           String    @map("org_id") @db.Uuid
+  name            String
+  /// When the client is itself a subscriber (e.g. a company that added the firm to its file).
+  clientOrgId     String?   @map("client_org_id") @db.Uuid
+  /// Advocates of the firm acting for this client (user ids); the lead first.
+  advocateUserIds String[]  @default([]) @map("advocate_user_ids")
+  startedOn       DateTime  @default(now()) @map("started_on") @db.Date
+  endedOn         DateTime? @map("ended_on") @db.Date
+  createdById     String    @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([orgId, name])
+  @@map("firm_clients")
+}
+
+enum MatterItemKind {
+  NOTE
+  TASK
+  DEADLINE
+}
+
+/** Private notes, tasks and deadlines of a matter. */
+model MatterItem {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  matterId    String         @map("matter_id") @db.Uuid
+  matter      Matter         @relation(fields: [matterId], references: [id])
+  /// Copied from the matter so row security can check it without a join.
+  orgId       String         @map("org_id") @db.Uuid
+  kind        MatterItemKind
+  title       String
+  body        String?
+  dueOn       DateTime?      @map("due_on") @db.Date
+  done        Boolean        @default(false)
+  createdById String         @map("created_by") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([matterId])
+  @@map("matter_items")
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Resolution applicant's workspace: private to the applicant (never the RP's team or rivals)
+// ---------------------------------------------------------------------------------------------
+
+enum RaPlanStatus {
+  DRAFT
+  /// The applicant has recorded that it submitted this version to the RP.
+  SUBMITTED
+}
+
+/// An applicant's resolution plan being drafted, chapter by chapter (sections: { key: text }).
+model RaPlan {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId      String       @map("case_id") @db.Uuid
+  partyId     String       @map("party_id") @db.Uuid
+  title       String
+  sections    Json
+  /// Plan value offered, in rupees (as text, for the summary).
+  planValue   String?      @map("plan_value")
+  version     Int          @default(1)
+  status      RaPlanStatus @default(DRAFT)
+  submittedOn DateTime?    @map("submitted_on") @db.Date
+  createdById String       @map("created_by") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  versions RaPlanVersion[]
+
+  @@index([caseId, partyId])
+  @@map("ra_plans")
+}
+
+/// A frozen copy of a plan when the applicant revises it, with the reason.
+model RaPlanVersion {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId      String   @map("case_id") @db.Uuid
+  planId      String   @map("plan_id") @db.Uuid
+  version     Int
+  sections    Json
+  planValue   String?  @map("plan_value")
+  /// RP_ASKED, IMPROVE_BID or OTHER.
+  reason      String
+  reasonNote  String?  @map("reason_note")
+  createdById String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  plan RaPlan @relation(fields: [planId], references: [id])
+
+  @@unique([planId, version])
+  @@map("ra_plan_versions")
+}
+
+/// Application fee, earnest money or performance bank guarantee asked of the applicant.
+model RaDeposit {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId      String    @map("case_id") @db.Uuid
+  partyId     String    @map("party_id") @db.Uuid
+  /// APPLICATION_FEE, EMD, PERFORMANCE_BG or OTHER.
+  kind        String
+  amount      Decimal   @db.Decimal(16, 2)
+  dueOn       DateTime? @map("due_on") @db.Date
+  paidOn      DateTime? @map("paid_on") @db.Date
+  /// UTR, BG number or similar.
+  reference   String?
+  bank        String?
+  validTill   DateTime? @map("valid_till") @db.Date
+  /// DUE, PAID, BG_ISSUED, RETURNED, INVOKED, FORFEITED.
+  status      String    @default("DUE")
+  notes       String?
+  documentId  String?   @map("document_id") @db.Uuid
+  createdById String    @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([caseId, partyId])
+  @@map("ra_deposits")
+}
+
+/// A request to VRC for help (draft or revise a resolution plan, valuation, …).
+model ServiceRequest {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId      String?  @map("case_id") @db.Uuid
+  partyId     String?  @map("party_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  /// DRAFT_PLAN, REVISE_PLAN, VALUATION, OTHER.
+  kind        String
+  message     String
+  /// OPEN, IN_PROGRESS, DONE, CLOSED.
+  status      String   @default("OPEN")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("service_requests")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Project Manager: the build of AG Insolvency itself (backlog, milestones, notes)
+// ---------------------------------------------------------------------------------------------
+
+/// One piece of work on the software. Claude keeps docs/project/plan.json; on start the API copies
+/// in each item whose `rev` there is newer than `fileRev`. Venkat's own requests start as NEW.
+model ProjectItem {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key       String    @unique
+  title     String
+  milestone String?
+  /// NEW, BACKLOG, IN_PROGRESS, WAITING_VENKAT, DONE, DROPPED
+  status    String    @default("NEW")
+  area      String?
+  /// FEATURE, FIX, REVIEW, DECISION, CHORE
+  kind      String    @default("FEATURE")
+  /// P1 (now), P2 (next), P3 (later)
+  priority  String    @default("P2")
+  /// CLAUDE, VENKAT, BOTH
+  owner     String    @default("CLAUDE")
+  detail    String?
+  doneOn    DateTime? @map("done_on") @db.Date
+  fileRev   Int       @default(0) @map("file_rev")
+  createdById String? @map("created_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  notes ProjectNote[]
+
+  @@index([status])
+  @@map("project_items")
+}
+
+model ProjectNote {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  itemId     String   @map("item_id") @db.Uuid
+  authorName String   @map("author_name")
+  body       String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  item ProjectItem @relation(fields: [itemId], references: [id])
+
+  @@index([itemId])
+  @@map("project_notes")
+}

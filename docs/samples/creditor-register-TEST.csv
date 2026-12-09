@@ -1,0 +1,5 @@
+party_ref,party_name,category,related_party,representative_email,admitted_amount,voting_share_percent,evidence_ref
+FC-A,Bank A (test),FINANCIAL_CREDITOR,N,fc1@bank-a.test,"6,00,00,000.00",60,TEST-CLAIM-001
+FC-B,Bank B (test),FINANCIAL_CREDITOR,N,fc2@bank-b.test,"4,00,00,000.00",40,TEST-CLAIM-002
+OC-C,Supplier C (test),OPERATIONAL_CREDITOR_REPRESENTATIVE,N,oc@supplier.test,,,
+DIR-D,Director D (test),SUSPENDED_DIRECTOR,N,director@debtor.test,,,

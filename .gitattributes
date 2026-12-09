@@ -1,0 +1,17 @@
+# Files Git must copy byte for byte. Without this, Git for Windows (core.autocrlf=true)
+# changes line endings in a fresh clone, which breaks signed PDFs and Office files.
+*.pdf   binary
+*.docx  binary
+*.xlsx  binary
+*.xls   binary
+*.zip   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.woff  binary
+*.woff2 binary
+*.p12   binary
+*.pfx   binary
+*.dump  binary

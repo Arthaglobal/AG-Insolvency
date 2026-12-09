@@ -1,0 +1,23 @@
+{
+  "name": "ag-insolvency",
+  "private": true,
+  "description": "AG Insolvency (AGIRCP): case workspace for Indian corporate insolvency proceedings, built on the AGCSCM foundation",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @agi/api db:migrate",
+    "db:migrate:dev": "pnpm --filter @agi/api db:migrate:dev",
+    "db:protect": "pnpm --filter @agi/api db:protect",
+    "db:seed": "pnpm --filter @agi/api db:seed",
+    "dev:api": "pnpm --filter @agi/api start:dev",
+    "dev:web": "pnpm --filter @agi/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @agi/api test",
+    "ibbi:probe": "pnpm --filter @agi/api ibbi:probe"
+  }
+}
