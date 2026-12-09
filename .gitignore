@@ -25,3 +25,4 @@ previews/
 database-backup/
 *.dump
 start-log.txt
+.env.vrc-original
