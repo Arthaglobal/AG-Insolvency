@@ -15,3 +15,5 @@
 *.p12   binary
 *.pfx   binary
 *.dump  binary
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
