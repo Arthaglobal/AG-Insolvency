@@ -1,4 +1,7 @@
-# Backs up AG Insolvency as one dated zip: the database, the code, the git history and the local settings.
+# Backs up AG Insolvency as one dated zip: the database, the code and the git history.
+# Secrets stay out of this zip: the .env files (database passwords, keys) are not copied to the cloud.
+# The zip carries settings-names.txt instead (every setting, secret values blank). Keep the .env files
+# yourself somewhere safe (they are on this PC in apps\api and apps\web).
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\backup.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -Destination "D:\Other folder"
@@ -51,8 +54,26 @@ try {
   # 2. Code and docs, without anything that can be rebuilt.
   Write-Host 'Copying the code...'
   robocopy $repo (Join-Path $staging 'ag-insolvency') /E /NFL /NDL /NJH /NJS /NP `
-    /XD node_modules .next dist coverage .turbo .terraform .git | Out-Null
+    /XD node_modules .next dist coverage .turbo .terraform .git `
+    /XF .env .env.local .env.test .env.production .env.development .env.vrc-original *.tfvars *.pem *.key | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "Copying the code failed (robocopy $LASTEXITCODE)." }
+
+  # 2b. The names of the settings (not the secret values), so a restore knows what to fill in.
+  $secret = '(SECRET|KEY|PASSWORD|PASS|TOKEN|CREDENTIAL|PRIVATE|DATABASE_URL)'
+  $names = foreach ($f in @('apps\api\.env', 'apps\web\.env.local')) {
+    $path = Join-Path $repo $f
+    if (Test-Path $path) {
+      "[$f]"
+      foreach ($line in Get-Content $path) {
+        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') {
+          $name = $Matches[1]; $value = $Matches[2]
+          if ($name -match $secret) { "$name=   (secret: not in this backup)" } else { "$name=$value" }
+        }
+      }
+      ''
+    }
+  }
+  $names | Set-Content (Join-Path $staging 'settings-names.txt') -Encoding utf8
 
   # 3. The git history as one bundle file (the zip leaves out the hidden .git folder).
   $git = (Get-Command git -ErrorAction SilentlyContinue).Source
@@ -70,19 +91,29 @@ AG Insolvency backup, $stamp
 Contents
   database-agi.dump      PostgreSQL 16 dump of the "agi" database
                          (needs the agi_app role first: see infra\postgres\init.sql)
-  ag-insolvency\         the code, docs and .env files (local development settings only)
+  ag-insolvency\         the code and docs (no .env files: secrets are not in this zip)
+  settings-names.txt     every setting in the .env files, secret values left blank
   ag-insolvency.bundle   the git history: every branch and commit
 
 Restore on a new PC
   1. psql: CREATE ROLE agi_app LOGIN PASSWORD 'agi_app_dev' NOSUPERUSER NOBYPASSRLS; CREATE DATABASE agi;
   2. pg_restore --no-owner --role=postgres -d agi database-agi.dump
-  3. git clone ag-insolvency.bundle ag-insolvency, copy the .env files across, then pnpm install
+  3. git clone ag-insolvency.bundle ag-insolvency; put back your own .env files (or rebuild them from
+     settings-names.txt and apps\api\.env.example), then pnpm install
 "@ | Set-Content (Join-Path $staging 'README.txt') -Encoding utf8
 
   $zipName = "AG-Insolvency-backup-$stamp.zip"
   $zip = Join-Path $env:TEMP $zipName
   Write-Host 'Zipping...'
   Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $zip -Force
+
+  # Refuse to upload if a secrets file slipped into the zip.
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $z = [IO.Compression.ZipFile]::OpenRead($zip)
+  try {
+    $leak = $z.Entries | Where-Object { $_.Name -match '^\.env($|\.)' -and $_.Name -ne '.env.example' -or $_.Name -match '\.(pem|key|tfvars)$' }
+  } finally { $z.Dispose() }
+  if ($leak) { Remove-Item $zip -Force; throw "Secrets file found in the zip, not uploaded: $($leak.FullName -join ', ')" }
 
   foreach ($d in $Destination) {
     Copy-Item $zip (Join-Path $d $zipName) -Force
