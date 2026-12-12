@@ -275,7 +275,7 @@
   },
   {
    "key": "caselaw-sections",
-   "title": "Each order linked to the 3\u20135 IBC sections it is mainly about; Case law button per role",
+   "title": "Each order linked to the 3–5 IBC sections it is mainly about; Case law button per role",
    "milestone": "M3",
    "status": "DONE",
    "area": "Case law",
@@ -677,6 +677,19 @@
    "rev": 1
   },
   {
+   "key": "pm-caselaw-weekly",
+   "title": "Weekly automatic case-law update: every Sunday 11 pm, read new orders of all four forums and download their PDFs",
+   "milestone": "M3",
+   "status": "BACKLOG",
+   "area": "Case law",
+   "kind": "FEATURE",
+   "priority": "P2",
+   "owner": "DEV",
+   "detail": "Owner decision 11 Dec 2026: weekly, Sunday night. Schedule inside the API (no person needed); read each forum from the newest page until orders already held (today a new-orders check reads page 1 only and can miss orders); then download the new PDFs, read text and tag them at the polite 5 s pace; write a short Monday note (new per forum, failures, IBBI or disk warnings). Start after the current NCLT backlog finishes. Register AGI-042.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
    "key": "pm-web-build",
    "title": "Fix the web type error (PeopleTab.tsx:103) and run the full build",
    "milestone": "M5",
@@ -740,6 +753,97 @@
    "detail": "Platform SSD sections 2 and 4; most come with the merge into AGCSCM. Register AGI-028.",
    "doneOn": null,
    "rev": 1
+  },
+  {
+   "key": "li-l1-text",
+   "title": "Legal intelligence L1: OCR for scanned orders, numbered paragraphs, judgment details (court, bench, date, parties, outcome, sections and cases cited)",
+   "milestone": null,
+   "status": "BACKLOG",
+   "area": "Case law",
+   "kind": "FEATURE",
+   "priority": "P2",
+   "owner": "CLAUDE",
+   "detail": "After the library downloads finish. First count the PDFs with no text layer. Design: docs/legal-intelligence-design.md.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
+   "key": "li-l2-citations",
+   "title": "Legal intelligence L2: citation graph (followed, distinguished, overruled), court hierarchy, good-law and binding-force warnings",
+   "milestone": null,
+   "status": "BACKLOG",
+   "area": "Case law",
+   "kind": "FEATURE",
+   "priority": "P2",
+   "owner": "CLAUDE",
+   "detail": "Depends on L1. Design: docs/legal-intelligence-design.md.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
+   "key": "li-l3-search",
+   "title": "Legal intelligence L3: Ask the library: full-text plus meaning search (pgvector), answers cited to paragraphs, quote checker",
+   "milestone": null,
+   "status": "BACKLOG",
+   "area": "Case law",
+   "kind": "FEATURE",
+   "priority": "P2",
+   "owner": "CLAUDE",
+   "detail": "Depends on L1 and decisions 2 and 3. Design: docs/legal-intelligence-design.md.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
+   "key": "li-l4-analysis",
+   "title": "Legal intelligence L4: fact sheet, code-computed dates and figures, issue map, research note with authorities for and against",
+   "milestone": null,
+   "status": "BACKLOG",
+   "area": "Case law",
+   "kind": "FEATURE",
+   "priority": "P2",
+   "owner": "CLAUDE",
+   "detail": "Depends on L2, L3 and the confirmed issue map (decision 1). Design: docs/legal-intelligence-design.md.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
+   "key": "li-l5-drafting",
+   "title": "Legal intelligence L5: drafting (reply or objections, written submissions, synopsis and list of dates, list of authorities) in Word",
+   "milestone": null,
+   "status": "BACKLOG",
+   "area": "Case law",
+   "kind": "FEATURE",
+   "priority": "P3",
+   "owner": "CLAUDE",
+   "detail": "Depends on L4. Design: docs/legal-intelligence-design.md.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
+   "key": "li-l6-measure-extend",
+   "title": "Legal intelligence L6: test set of 30-50 past matters and quality measures, then law pack 2 (Companies Act)",
+   "milestone": null,
+   "status": "BACKLOG",
+   "area": "Case law",
+   "kind": "FEATURE",
+   "priority": "P3",
+   "owner": "BOTH",
+   "detail": "Depends on L4 and decisions 4 and 5. Design: docs/legal-intelligence-design.md.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
+   "key": "li-decisions",
+   "title": "Legal intelligence: five decisions (who confirms the issue map, where it runs, who makes the fingerprints, pilot matter, next courts and sources)",
+   "milestone": null,
+   "status": "WAITING_VENKAT",
+   "area": "Case law",
+   "kind": "DECISION",
+   "priority": "P2",
+   "owner": "VENKAT",
+   "detail": "See the end of the design note. Decision 1 continues open question 14 (issues.ts). Design: docs/legal-intelligence-design.md.",
+   "doneOn": null,
+   "rev": 1
   }
  ],
  "risks": [
@@ -769,6 +873,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-12",
+   "text": "Legal intelligence design note (docs/legal-intelligence-design.md) at the owner's request; added 7 items: li-l1-text, li-l2-citations, li-l3-search, li-l4-analysis, li-l5-drafting, li-l6-measure-extend, li-decisions."
+  },
   {
    "date": "2026-12-10",
    "text": "Project Manager review 2026-12-10 added 14 items: pm-review-rulepack, pm-review-filings-clock-costs, pm-review-process-petition, pm-open-questions, pm-pilot-case, pm-caselaw-rights, pm-merge-agcscm, pm-ar-class-voting, pm-library-move, pm-web-build, pm-acceptance-tests, pm-live-switches, pm-trb02, pm-platform-gaps."
