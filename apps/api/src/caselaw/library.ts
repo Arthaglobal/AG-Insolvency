@@ -298,11 +298,18 @@ export class CaseLawLibrary {
   }
 
   private async readPendingTexts(s: RunState) {
+    // An order whose PDF cannot be opened here (e.g. kept on another computer) throws before it is marked,
+    // so it is skipped for the rest of this run instead of being retried forever.
+    const skipped: string[] = [];
     for (;;) {
       if (s.stop) return;
-      const batch = await this.prisma.caseLaw.findMany({ where: { storageKey: { not: null }, textReadAt: null }, select: { id: true }, take: 50 });
+      const batch = await this.prisma.caseLaw.findMany({ where: { storageKey: { not: null }, textReadAt: null, ...(skipped.length ? { id: { notIn: skipped } } : {}) }, select: { id: true }, take: 50 });
       if (!batch.length) return;
-      for (const b of batch) { if (s.stop) return; s.current = 'reading text of orders already kept'; await this.readText(b.id).catch(() => undefined); s.read++; }
+      for (const b of batch) {
+        if (s.stop) return;
+        s.current = 'reading text of orders already kept';
+        try { await this.readText(b.id); s.read++; } catch { skipped.push(b.id); }
+      }
     }
   }
 }
