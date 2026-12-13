@@ -6,6 +6,8 @@
 
 41 open items.
 
+Added since the review (owner's decisions): AGI-042 weekly case-law update (11 Dec), AGI-043 OCR for scanned orders and AGI-044 page-level highlighting (13 Dec). All three are Developer, P2, so the total is now **44** (Developer 21, P2 26). The tables below still show the 10 Dec counts.
+
 | Priority | Owner table | Developer table | Risks | Total |
 | --- | --- | --- | --- | --- |
 | P1 (blocks the pilot or risks a wrong legal outcome) | 5 | 4 | 4 | **13** |
@@ -114,6 +116,8 @@ Each stage needs your approval before a session starts.
 | AGI-030 | Platform and security | README "Getting started" still describes the VRC computer (Docker, port 5433, `adminvrc`). The laptop runs native PostgreSQL on 5432 through `Start-AG-Insolvency-Laptop.bat`. | README | Out of date | Developer | P3 |
 | AGI-031 | Claims and creditor register | Claims intake and verification (Engine 5) and Liquidation (Engine 9) are not started; the register is a reviewed CSV import, as Pkg 01 allows. | Platform Vision §3–4; Pkg 01 "later packages" | Not started (later package) | Developer | P3 |
 | AGI-042 | Case-law library | Weekly automatic update, every Sunday at 11 pm (owner's decision, 11 Dec 2026): read each forum's new orders from the newest page until it reaches orders already held, then download, read and tag them at the 5-second pace, and write a short Monday note. Today nothing is scheduled, and a "new orders" check reads only page 1, so it can miss orders. The index was last read on 6–7 Dec. | Owner's decision 11 Dec 2026 · plan `pm-caselaw-weekly` | Not started | Developer (after the NCLT backlog) | P2 |
+| AGI-043 | Case-law library | OCR for scanned orders (owner's decision, 13 Dec 2026). 6,985 kept orders (about 66,000 pages; NCLT 6,904, mostly 2019–2022; NCLAT 39, High Courts 18, Supreme Court 23) are scanned images with no text, so they cannot be searched or tagged. The app only flags them (`needs_ocr`); there is no OCR engine. Run a free OCR engine locally on the flagged orders only, newest years first; store the text beside the PDF (page by page) without changing the PDF; label it "machine-read (OCR)"; spot-check a sample before relying on it. About 2–3 days of laptop time. | Owner's decision 13 Dec 2026 · part of plan `li-l1-text` (legal-intelligence-design.md, stage L1; its first task, counting the PDFs without text, is now done) | In progress: OCR built with tesseract.js (owner chose it 13 Dec after the Windows installer's signature failed); full run started 13 Dec 4:38 am, about 25 hours. Code uncommitted. | Developer (owner commits) | P2 |
+| AGI-044 | Case-law library | Page-level highlighting (owner's decision, 13 Dec 2026). A search or a topic (point of law) should show the order, the page number and a snippet with the matching words highlighted; opening it jumps to that page with the words highlighted on screen. Generate highlights when viewed; do not store highlighted copies. Needs page-by-page text (also for OCR'd orders, AGI-043). Confirm with the owner that "track" means topic or point of law. | Owner's decision 13 Dec 2026 · plan `pm-caselaw-highlight` (with `li-l3-search`) | Not started | Developer (after AGI-043 text store is designed) | P2 |
 | AGI-033 | Process plan and CIRP clock | Case intelligence per stakeholder; Operations page with Artha Global Business, Tally and Zoho links; sector playbooks via AG Books. | plan `intelligence`, `operations`, `playbooks`; D30 | Not started | Developer | P3 |
 
 ---

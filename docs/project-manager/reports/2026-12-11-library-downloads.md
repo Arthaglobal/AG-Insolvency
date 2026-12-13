@@ -28,3 +28,26 @@ On the owner's instruction ("you may start downloading") the NCLT PDF downloads 
 
 - The API window closed at 3:07 am (Ctrl+C-style shutdown, no restart or sleep in the Windows log). No downloads from 3:07 to 11:47 am. NCLT then stood at 11,308 kept and 11,498 to go.
 - Restarted at about 11:50 am as a hidden background process (no window to close by accident). Log `H:\AG Insolvency Library\api-log.txt`. PDFs arriving again. Expected finish about 8 am on 13 Dec at about 580 an hour.
+
+## 13 December 2026, 4:00–4:40 am: OCR for scanned orders (AGI-043), owner's instruction
+
+- Counted: 6,985 kept orders need OCR, about 66,000 pages (NCLT 6,904, mostly 2019–2022; NCLAT 39, High Courts 18, Supreme Court 23).
+- Engine: the owner first chose the Tesseract program for Windows. The installer he downloaded (5.5.3.20260724) is signed by Universität Mannheim, but its certificate expired on 10 Dec 2023 and the file was signed in 2026, so Windows does not accept the signature. Not run. The owner then chose the tesseract.js package (npm, same Tesseract engine as WebAssembly, English data from @tesseract.js-data/eng; no installer, no admin rights, nothing fetched at run time).
+- Code (uncommitted): `src/caselaw/ocr.ts` takes the page pictures out of the PDF with pdf.js, turns them upright (page /Rotate and drawing matrix), doubles low-resolution scans, prefers text masks over faint backgrounds, and reads them with Tesseract. `src/caselaw/ocr-run.ts` stores the text page by page and tags it. `scripts/caselaw-ocr.ts` (`pnpm caselaw:ocr`) does the run, 2 at a time, newest first, resumable. Tests `src/caselaw/ocr.test.ts`; 35 case-law tests pass; typecheck clean.
+- Database (owner approved "Yes, add them"): migration `20261213040000_caselaw_ocr` adds `case_laws.ocr_at`, `case_laws.ocr_error` and `case_law_texts.page_starts`. `prisma migrate diff` against the schema: no difference. The API was stopped for about a minute at 4:28 am to regenerate the Prisma client, then restarted hidden; downloads resumed.
+- Sample of 20 orders (newest NCLT): 309 pages in 7 minutes (44 pages a minute), sections and points of law found for all. One order had its text as masks over a faint background and read as nonsense. Fixed, and that order requeued.
+- Full run started at 4:38 am, hidden, log `H:\AG Insolvency Library\ocr-log.txt`. Expected about 25 hours.
+- Limits: orders whose text is drawn as shapes (no pictures) cannot be read yet. They keep needs_ocr with ocr_error "no page pictures". OCR text is machine-read: party names and figures must be checked against the PDF.
+
+## 13 December 2026, 7:43 am: downloads finished
+
+| Forum | Listed | With PDF link | Kept | Not kept after 3 tries | Needs OCR |
+| --- | --- | --- | --- | --- | --- |
+| Supreme Court | 869 | 869 | 869 | 0 | 23 |
+| NCLAT | 5,619 | 4,599 | 4,593 | 6 | 35 |
+| High Courts | 632 | 593 | 592 | 1 | 16 |
+| NCLT | 27,589 | 22,826 | 22,789 | 37 | 7,979 |
+
+- Every kept PDF has had its text read. 8,053 orders are scanned and need OCR. The OCR run started at 4:38 am with 7,189 of them; the rest, downloaded after it started, are picked up by running `pnpm caselaw:ocr` again when it finishes.
+- 44 not kept: 19 IBBI answers "404 not found"; 19 are larger than the 25 MB limit (up to 63 MB; owner's decision whether the library may keep larger files); 6 failed with a path error (`mkdir '\\?'`), probably during the G: drive problems on 11 Dec, and can be retried.
+- The library job has ended (removed from `.keep-running.json`). The API is still running hidden on port 4100.

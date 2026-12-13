@@ -690,6 +690,19 @@
    "rev": 1
   },
   {
+   "key": "pm-caselaw-highlight",
+   "title": "Page-level highlighting of search words and topics in case-law orders",
+   "milestone": "M3",
+   "status": "BACKLOG",
+   "area": "Case law",
+   "kind": "FEATURE",
+   "priority": "P2",
+   "owner": "DEV",
+   "detail": "Owner decision 13 Dec 2026. Results show order, page number and highlighted snippet; opening jumps to that page with the words highlighted on screen. Highlights generated when viewed, not stored. Needs page-by-page text from li-l1-text (OCR included); fits the search screen of li-l3-search. Register AGI-044.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
    "key": "pm-web-build",
    "title": "Fix the web type error (PeopleTab.tsx:103) and run the full build",
    "milestone": "M5",

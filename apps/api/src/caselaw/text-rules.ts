@@ -93,3 +93,17 @@ export function libraryKey(forum: string, orderDate: string, sha256: string): st
 
 /** Bytes to gigabytes, one decimal. */
 export const gb = (bytes: number) => Math.round((bytes / 1024 ** 3) * 10) / 10;
+
+/**
+ * Joins the cleaned text of each page with a blank line and records where each page starts (a
+ * character offset into the joined text), so a search hit can say which page it is on.
+ */
+export function joinPages(pages: string[]): { text: string; pageStarts: number[] } {
+  const pageStarts: number[] = []; let text = '';
+  pages.forEach((p, i) => {
+    if (i > 0) text += '\n\n';
+    pageStarts.push(text.length);
+    text += cleanText(p ?? '');
+  });
+  return { text, pageStarts };
+}

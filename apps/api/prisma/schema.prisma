@@ -1379,6 +1379,11 @@ model CaseLaw {
   textReadAt      DateTime? @map("text_read_at") @db.Timestamptz(3)
   /// Too little text for its pages: a scanned order that needs OCR (ViciECM or Tesseract).
   needsOcr        Boolean   @default(false) @map("needs_ocr")
+  /// When the text was read by OCR (Tesseract) from the page pictures: machine-read, so names and
+  /// figures must be checked against the PDF. Null: the text came from the PDF itself (or OCR not tried).
+  ocrAt           DateTime? @map("ocr_at") @db.Timestamptz(3)
+  /// Why OCR could not read the order (e.g. no page pictures), when it failed.
+  ocrError        String?   @map("ocr_error")
   /// Sections of the Code cited in the order's text, most cited first.
   textSections    String[]  @default([]) @map("text_sections")
   /// The sections the order is mainly about (title provision, then sections discussed at length).
@@ -1410,6 +1415,8 @@ model CaseLawText {
   caseLawId String   @id @map("case_law_id") @db.Uuid
   caseLaw   CaseLaw  @relation(fields: [caseLawId], references: [id])
   body      String
+  /// Where each page starts in body (character offsets; page 1 at 0). Empty when not recorded.
+  pageStarts Int[]   @default([]) @map("page_starts")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("case_law_texts")
