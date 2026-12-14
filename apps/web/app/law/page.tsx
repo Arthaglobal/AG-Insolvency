@@ -179,6 +179,9 @@ export default function LawPage() {
                             {!confirmed && t.wef.filter((d) => d !== t.inForceFrom && (!prev || d > prev.inForceFrom) && (!t.inForceTo || d < t.inForceTo)).map((d) => (
                               <button key={d} className="btn" title="Take the w.e.f. date from the amendment footnote as the start of this period" onClick={() => void act(() => post(`/law/texts/${t.id}/start`, { inForceFrom: d }), `Start moved to ${onDate(d)}.`)}>Start on {onDate(d)} (w.e.f.)</button>
                             ))}
+                            {!confirmed && prev && prev.inForceTo === t.inForceFrom && prev.status !== 'CONFIRMED' && (
+                              <button className="btn" title="Use when this period and the one before hold the same law and differ only in how the PDFs printed it" onClick={() => { if (window.confirm(`Merge this period into the one before it? The earlier words are kept and run on ${t.inForceTo ? `to ${onDate(t.inForceTo)}` : 'until now'}; this period's words are removed (kept in the audit trail).`)) void act(() => post(`/law/texts/${t.id}/merge`, {}), 'Merged into the period before.'); }}>Same law as the period before: merge</button>
+                            )}
                             {!confirmed && <button className="btn" onClick={() => setWordsEdit({ id: t.id, heading: t.heading ?? '', body: t.body, reason: '' })}>Correct the words</button>}
                             <button className="btn" onClick={() => setNoteEdit({ id: t.id, note: reviewer })}>{reviewer ? 'Edit note' : 'Add a note'}</button>
                           </div>

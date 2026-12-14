@@ -145,11 +145,13 @@ The screen is at `/law` ("The law" in the top bar, for the staff of an insolvenc
   - **Correct the words.** Only while the period is unconfirmed. A reason is required, and the earlier reading is kept in the audit trail.
   - **Add a reviewer's note.** It is kept beside the PDF footnotes, for example "same words; the PDFs differ only in spacing".
 - **API.** `GET /api/law/instruments`, `GET /api/law/instruments/:key`, `GET /api/law/as-on?instrument=&ref=&date=`, and `POST /api/law/texts/:id/confirm|start|words|note`.
-- **Not possible yet: merging two periods.** Where two periods have the same words, confirm both with a note. A real merge needs the API to delete a period row, which the database does not allow today, and changing that is a migration for the owner to approve.
+- **Same law as the period before: merge.** This is for two unconfirmed periods that hold the same law and differ only in how IBBI's PDFs printed it. The earlier period keeps its words and runs on to the later one's end, with a note. The removed period's words go to the audit trail.
+  - It is done by the database function `agi_law_merge_period` (migration `20261214180000_law_merge_periods`, approved and applied on 14 Dec 2026).
+  - The function checks that the two periods meet and that neither is confirmed.
+  - The app role still cannot delete rows itself; protect.sql revokes DELETE as before.
 
 ## Questions for the owner
 
 1. **India Code.** Should the current consolidated Code be taken once from India Code, with the same 5-second pace? Without it, today's text is IBBI's 2021 consolidation plus the 2026 Amendment Act, read together by a person.
-2. **Merging periods.** Should the API be allowed to merge two unconfirmed periods with the same words? This needs a small migration that allows deleting an unconfirmed period.
 
-(The migration and the first download run were approved on 14 December 2026, and the confirmation screen on the same day.)
+(The migration and the first download run were approved on 14 December 2026, the confirmation screen and the merge migration on the same day.)

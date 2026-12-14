@@ -438,3 +438,17 @@ export function wefDates(footnotes: string): string[] {
   }
   return out.sort();
 }
+
+/**
+ * Whether a period can be merged into the one just before it (same law, PDF differences only):
+ * there must be one that ends where this one starts, and neither may be confirmed. The database
+ * function agi_law_merge_period checks the same and does the merge.
+ */
+export function canMerge(periods: PeriodRow[], id: string): { ok: true; intoId: string } | { ok: false; reason: string } {
+  const cur = periods.find((p) => p.id === id);
+  if (!cur) return { ok: false, reason: 'No such period for this provision.' };
+  const prev = periods.find((p) => p.inForceTo === cur.inForceFrom);
+  if (!prev) return { ok: false, reason: 'There is no period just before this one to merge it into.' };
+  if (cur.status === 'CONFIRMED' || prev.status === 'CONFIRMED') return { ok: false, reason: 'A confirmed period cannot be merged. Reopen it first.' };
+  return { ok: true, intoId: prev.id };
+}

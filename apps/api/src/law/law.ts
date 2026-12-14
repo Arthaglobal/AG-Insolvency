@@ -11,7 +11,7 @@ import { AuthGuard } from '../auth/auth.guard';
 import { parse } from '../common/validation';
 import { sha256Hex } from '../documents/storage';
 import { PrismaService } from '../prisma/prisma.service';
-import { planStartChange, textAsOn, wefDates } from './law-rules';
+import { canMerge, planStartChange, textAsOn, wefDates } from './law-rules';
 
 const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 const day = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -135,6 +135,29 @@ export class LawController {
     await this.prisma.lawProvisionText.update({ where: { id }, data: { body: b.body, ...(b.heading !== undefined ? { heading: b.heading } : {}) } });
     await this.audit(user, 'LAW_TEXT_WORDS_CORRECTED', id, { provisionId: t.provisionId, reason: b.reason, beforeSha256: sha256Hex(Buffer.from(t.body)), afterSha256: sha256Hex(Buffer.from(b.body)), before: t.body.length > 20_000 ? null : t.body });
     return { ok: true };
+  }
+
+  /**
+   * Merges a period into the one just before it, when both hold the same law and differ only in how
+   * IBBI's PDFs printed it. The earlier period keeps its words and runs on to the later one's end.
+   * Done by the database function agi_law_merge_period (the API role cannot delete rows itself);
+   * the removed period's dates and words are kept in the audit trail.
+   */
+  @Post('texts/:id/merge')
+  async merge(@CurrentUser() user: AppUser, @Param('id', ParseUUIDPipe) id: string) {
+    await this.member(user, true);
+    const t = await this.text(id);
+    const all = await this.prisma.lawProvisionText.findMany({ where: { provisionId: t.provisionId } });
+    const check = canMerge(all.map((x) => ({ id: x.id, inForceFrom: iso(x.inForceFrom)!, inForceTo: iso(x.inForceTo), status: x.status })), id);
+    if (!check.ok) throw new ConflictException({ code: 'LAW_MERGE', message: check.reason });
+    try {
+      await this.prisma.$queryRaw`SELECT agi_law_merge_period(${id}::uuid)`;
+    } catch (e) {
+      const m = e instanceof Error ? e.message.match(/LAW_MERGE: ([^\n"`]+)/) : null;
+      throw new ConflictException({ code: 'LAW_MERGE', message: m ? m[1] : 'The periods could not be merged.' });
+    }
+    await this.audit(user, 'LAW_TEXT_MERGED', id, { provisionId: t.provisionId, intoId: check.intoId, removed: { inForceFrom: iso(t.inForceFrom), inForceTo: iso(t.inForceTo), heading: t.heading, note: t.note, bodySha256: sha256Hex(Buffer.from(t.body)), body: t.body.length > 20_000 ? null : t.body } });
+    return { ok: true, intoId: check.intoId };
   }
 
   /** The reviewer's note on a period, kept beside the footnotes (e.g. "same words as before; the PDFs differ only in spacing"). */

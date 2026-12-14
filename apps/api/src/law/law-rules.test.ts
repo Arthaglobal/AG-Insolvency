@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   classifyEntry, isPilot, LAW_PAGES, lawStorageKey, overlaps, parseDmy, parseLawListing, parseListedDate, periodsFromConsolidations, planAction,
-  planStartChange, provisionRefsIn, provisionSortKey, splitForms, splitProvisions, textAsOn, wefDates, wordsKey,
+  canMerge, planStartChange, provisionRefsIn, provisionSortKey, splitForms, splitProvisions, textAsOn, wefDates, wordsKey,
 } from './law-rules';
 
 const page = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
@@ -280,6 +280,12 @@ describe('confirming texts', () => {
     expect(planStartChange(periods, 'b', '2018-06-06').ok).toBe(false);
     expect(planStartChange(periods, 'b', '25-03-2020').ok).toBe(false);
     expect(planStartChange(periods.map((p) => (p.id === 'a' ? { ...p, status: 'CONFIRMED' } : p)), 'b', '2020-03-25')).toMatchObject({ ok: false, reason: /confirmed/ });
+  });
+  it('merges a period only into an unconfirmed one just before it', () => {
+    expect(canMerge(periods, 'b')).toEqual({ ok: true, intoId: 'a' });
+    expect(canMerge(periods, 'a')).toMatchObject({ ok: false, reason: /no period just before/ });
+    expect(canMerge(periods.map((p) => (p.id === 'b' ? { ...p, status: 'CONFIRMED' } : p)), 'c')).toMatchObject({ ok: false, reason: /confirmed/ });
+    expect(canMerge(periods, 'zz').ok).toBe(false);
   });
   it('reads w.e.f. dates from footnotes', () => {
     expect(wefDates('1 Ins. by Act N o . 26 of 2021, sec.2 (w.e.f. 04 - 04 - 2021). | 2 Subs. by Act No. 8 of 2018 (w.r.e.f. 23 - 11 - 2017). | (w.e .f.   6 - 6 - 2018 ).')).toEqual(['2017-11-23', '2018-06-06', '2021-04-04']);
