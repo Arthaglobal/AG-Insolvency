@@ -719,14 +719,14 @@
    "key": "pm-acceptance-tests",
    "title": "Automated acceptance tests AT-01 to AT-06 (Package 01 section 7), including a backup restore",
    "milestone": "M5",
-   "status": "IN_PROGRESS",
+   "status": "DONE",
    "area": "Platform",
    "kind": "CHORE",
    "priority": "P1",
    "owner": "CLAUDE",
-   "detail": "Register AGI-019. Written: AT-01 to AT-06 end to end over HTTP (apps/api/test/acceptance), against a separate copy of the built API on port 4199 and a test database whose name must end in _test; AT-06 includes a pg_dump/pg_restore check of roles, document hashes, audit chains and replay evidence. Spec steps not built yet are todo tests: case search, recusal, unresolved denominator, provider adapter, reassigning actions. Not yet run: waiting for the owner OK to create agi_test. New unit tests for mail, documents, auth, applicant, advice, corporate and plan.json: 272 unit tests pass. Branch claude/pre-testing-b40bdb.",
-   "doneOn": null,
-   "rev": 2
+   "detail": "Register AGI-019. AT-01 to AT-06 run end to end over HTTP (apps/api/test/acceptance) against agi_test (owner OK, 15 Dec) and a separate copy of the built API on port 4199: 33 pass, 0 fail. AT-06 includes a pg_dump/pg_restore check of roles, document hashes, audit chains and replay evidence. AT-06 found that an invitation pre-approved by a replaced RP still gave access; fixed (waits for the successor). Five spec steps not built are todo tests: case search, recusal, unresolved denominator, provider adapter, reassigning actions; they need a decision before the pilot. 274 unit tests pass. Branch claude/pre-testing-b40bdb, awaiting merge.",
+   "doneOn": "2026-12-15",
+   "rev": 3
   },
   {
    "key": "pm-live-switches",
@@ -914,7 +914,7 @@
  "log": [
   {
    "date": "2026-12-15",
-   "text": "Pre-testing: web build fixed and full build passes; test switches need AGI_MACHINE=development; acceptance tests AT-01 to AT-06 written; 272 unit tests pass."
+   "text": "Pre-testing: web build fixed and full build passes; test switches need AGI_MACHINE=development; acceptance tests AT-01 to AT-06 pass (33, with 5 todo); handover invitation gap fixed; 274 unit tests pass."
   },
   {
    "date": "2026-12-12",

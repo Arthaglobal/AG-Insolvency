@@ -9,32 +9,47 @@ AGI-036 and AGI-037.
 
 - **Web build (AGI-018): fixed.** The type error in `PeopleTab.tsx` is fixed. `pnpm typecheck` and the full
   `pnpm build` pass for the API and for the web app (18 pages).
-- **Unit tests: 272 pass.** That is 30 more than before, covering parts that had no tests: email (headers,
+- **Acceptance tests AT-01 to AT-06 (AGI-019): 33 pass, 0 fail, 5 "todo".** They were run on 15 December
+  against a separate test database, `agi_test`, which you approved. Each test opens its own new synthetic
+  case and works through the real API, the way the screens do: invitations, register, notice, votes,
+  minutes, hearings, handover. AT-06 also backs up `agi_test` with `pg_dump` and restores it into
+  `agi_restore_test`, which is dropped afterwards. It then checks that roles, document hashes, audit chains,
+  ballots and delivery records come back unchanged, and that the database protections still apply. The
+  live `agi` database, the API on port 4100 and the `.env` files were not touched. How to run them:
+  `apps/api/test/acceptance/README.md`.
+- **Unit tests: 274 pass.** That is 32 more than before, covering parts that had no tests: email (headers,
   letters, .eml files), the document vault (storage, malware test file, hashes, file names), sign-in and
-  maker/checker rules, the model resolution plan, the director's guide, the corporate directory and the
-  plan file.
+  maker/checker rules, invitations after a handover, the model resolution plan, the director's guide, the
+  corporate directory and the plan file.
 - **Test switches (AGI-021, AGI-037): guard built.** A new setting, `AGI_MACHINE`, says what kind of machine
   this is. One-click test sign-in (`DEV_AUTH`), made-up CoC rules (`COC_SYNTHETIC_RULES`) and confirming
   outcomes under them (`COC_ALLOW_TEST_CONFIRM`) now work only with `AGI_MACHINE=development`. If any of
   them is on and the machine is not marked as development, the API refuses to start and names the switch.
   This has 7 tests, and the README explains the setting.
 
-## What is written but not yet run
+## Fixed because a test found it
 
-- **Acceptance tests AT-01 to AT-06 (AGI-019).** They are in `apps/api/test/acceptance`. Each test opens
-  its own new synthetic case and works through the real API, the way the screens do: invitations, register,
-  notice, votes, minutes, hearings, handover. AT-06 also backs up the test database, restores it into a
-  scratch database, and checks that roles, document hashes, audit chains and vote and delivery records
-  survive the restore. **They have not been run yet.** They need a separate test database, `agi_test`, and
-  creating it needs your OK. They refuse to run against any database whose name does not end in `_test`.
-- **Spec steps the product cannot do yet** are marked "todo", so they show up in every run:
-  1. Case search. There is no case search yet, so nothing can leak through one.
-  2. Recording a recusal at a meeting. The quorum rule allows for recusals, but no screen or API records one.
-  3. A vote with an unresolved denominator. An approved register always adds up to 100%, so this case
-     cannot arise through the API to show that it blocks the result.
-  4. The meeting-provider adapter (Zoom or Teams). Links are typed in by hand today, so a provisioning
-     timeout cannot be simulated.
-  5. Reassigning open actions to a new RP. An action's owner cannot be changed.
+- **Invitations after a change of RP (found by AT-06).** Before the fix, the outgoing RP could approve an
+  invitation in advance. If the RP was then replaced and their access revoked, the invited person could
+  still accept later and get access at once. Now that pre-approval stands only while the professional who
+  gave it still holds the appointment on the case. Otherwise the person's access waits for the new RP's
+  approval, and the audit trail notes that the pre-approval lapsed. This has 2 unit tests, and AT-06
+  checks it end to end.
+
+## Steps of the specification the product cannot do yet ("todo")
+
+These show up as "todo" in every run. Package 01 says Product, Legal, the pilot RP and Engineering review
+the unresolved exceptions before any live case use.
+
+1. **Case search (AT-01).** There is no case search yet, so nothing can leak through one.
+2. **Recording a recusal (AT-03).** The quorum rule allows for recusals, but no screen or API records one.
+3. **A vote with an unresolved denominator (AT-03).** An approved register always adds up to 100%, so this
+   case cannot arise through the API to show that it blocks the result. While the window is open, the
+   result is blocked, and that is tested.
+4. **The meeting-provider adapter (AT-05).** Links to Zoom or Teams are typed in by hand today, so a
+   provisioning timeout cannot be simulated. The manual fallback is tested and passes.
+5. **Reassigning open actions (AT-06).** An action's owner cannot be changed. After a handover, the new RP
+   sees the outgoing RP's open actions and can complete or drop them, but cannot move them to someone else.
 
 ## What you need to do
 
@@ -57,23 +72,25 @@ AGI-036 and AGI-037.
    - Keep the new passwords out of git. A later change can turn the passwords in `.env.example` into
      placeholders. `Start-AG-Insolvency.bat` copies that file on a new PC, so that change needs a matching
      setup step.
-3. **Approve creating `agi_test`**, so that the acceptance tests can be run. Once you approve, I will run
-   `pnpm --filter @agi/api test:acceptance:prepare` and then `pnpm --filter @agi/api test:acceptance`.
-   Nothing touches `agi` or the API on port 4100.
+   - The acceptance tests take their connection from the same `.env`, so they keep working after the
+     change.
+3. **Merge the branch.** Merges stay with you.
 
 ## Left before internal testing (around 21 December)
 
-- Run the acceptance tests and fix what fails (AGI-019).
 - Merge this branch, then add `AGI_MACHINE=development` (item 1 above).
 - Decide whether the five "todo" gaps must be built before the VRC pilot on 10 January, or can be recorded
-  as known exceptions. Package 01 says Product, Legal, the pilot RP and Engineering review the unresolved
-  exceptions before any live case use.
+  as known exceptions. Recusal and reassigning actions are the ones a pilot meeting or handover is most
+  likely to need.
 - Change the database passwords (item 2 above).
+- Run the acceptance tests again after the merge and before each test round:
+  `pnpm --filter @agi/api test:acceptance:prepare`, then `pnpm --filter @agi/api test:acceptance`. The
+  run takes about 2 minutes on this laptop while the library downloads are running.
 
 ## Smaller findings, not fixed
 
 - Local document storage checks keys by folder-name prefix. A key could reach a sibling folder whose name
   starts with "vault". Keys are made by the server, so the risk is low, but the check should compare whole
   folder names.
-- An invitation pre-approved by an RP whose access is later revoked: AT-06 checks that it cannot give
-  access without the new RP. The run will show whether the product does this today.
+- `agi_test` is still on the laptop's PostgreSQL, holding only made-up data. You can drop it at any time;
+  the prepare command makes it again.
