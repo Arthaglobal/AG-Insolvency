@@ -150,18 +150,25 @@ export async function freshCase(label: string, opts: { register?: boolean } = {}
   return { caseId, label, parties, grants, registerId };
 }
 
-export interface MeetingFixture { meetingId: string; itemId: string; noticeId: string }
+export interface MeetingFixture { meetingId: string; itemId: string; noticeId: string; extraItemIds: string[] }
 
-/** A video meeting five days ahead with one routine item, notice prepared, checked, approved and issued. */
-export async function issuedMeeting(caseId: string, title = 'Meeting of the CoC (test)'): Promise<MeetingFixture> {
+/**
+ * A video meeting five days ahead with one routine item (plus `extraItems` more; each item can be put
+ * to vote once), notice prepared, checked, approved and issued.
+ */
+export async function issuedMeeting(caseId: string, title = 'Meeting of the CoC (test)', extraItems = 0): Promise<MeetingFixture> {
   const coord = as(EMAIL.coord);
   const m = ok(await coord.post(`/cases/${caseId}/meetings`, { title, scheduledAt: at(5 * DAY), mode: 'VIDEO', providerUrl: 'https://meet.example.test/j/111' }), 'create meeting');
   const item = ok(await coord.post(`/cases/${caseId}/meetings/${m.id}/items`, { title: 'Approval of CIRP costs (test)', wording: 'RESOLVED THAT the CIRP costs placed before the committee be approved.', resolutionClass: 'ROUTINE' }), 'agenda item');
+  const extraItemIds: string[] = [];
+  for (let i = 1; i <= extraItems; i++) {
+    extraItemIds.push(ok(await coord.post(`/cases/${caseId}/meetings/${m.id}/items`, { title: `Routine matter ${i} (test)`, wording: `RESOLVED THAT routine matter ${i} be approved (test).`, resolutionClass: 'ROUTINE' }), `agenda item ${i + 1}`).id);
+  }
   const n = ok(await coord.post(`/cases/${caseId}/meetings/${m.id}/notice-versions`, { documentIds: [] }), 'prepare notice');
   ok(await as(EMAIL.checker).post(`/cases/${caseId}/meetings/${m.id}/notice-versions/${n.id}/check`), 'check notice');
   ok(await as(EMAIL.rp).post(`/cases/${caseId}/meetings/${m.id}/notice-versions/${n.id}/approve`), 'approve notice');
   ok(await coord.post(`/cases/${caseId}/meetings/${m.id}/notice-versions/${n.id}/issue`), 'issue notice');
-  return { meetingId: m.id, itemId: item.id, noticeId: n.id };
+  return { meetingId: m.id, itemId: item.id, noticeId: n.id, extraItemIds };
 }
 
 export async function entitlement(caseId: string, meetingId: string, partyRef: string): Promise<string> {

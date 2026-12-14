@@ -10,7 +10,7 @@ import { parse, refuseIf, Uuid } from '../common/validation';
 import { PrismaService } from '../prisma/prisma.service';
 import { APPOINTED, CAPACITIES, CAPACITY_LABEL, Capacity, grantProblems, inForce, mayApprove, needsApproval, TEAM } from './capacities';
 import { inviteCognitoUser } from '../auth/cognito-admin';
-import { acceptCheck, expiryFrom, hashToken, newInvitationToken, normaliseEmail, REFUSAL_MESSAGE } from './invitation-rules';
+import { acceptCheck, expiryFrom, hashToken, newInvitationToken, normaliseEmail, preApprovalStands, REFUSAL_MESSAGE } from './invitation-rules';
 import { independenceProblem } from '../cases/appointment-rules';
 
 const Invite = z.object({
@@ -162,7 +162,14 @@ export class AccessController {
       this.prisma.withCase(inv!.caseId, (tx) => tx.insolvencyCase.findUniqueOrThrow({ where: { id: inv!.caseId }, select: { debtorName: true, internalRef: true, ownerOrg: { select: { name: true } } } })),
       this.prisma.appUser.findUnique({ where: { id: inv!.invitedById }, select: { fullName: true } }),
     ]);
-    return { debtorName: c.debtorName, ownerOrg: c.ownerOrg.name, capacity: inv!.capacity, label: CAPACITY_LABEL[inv!.capacity as Capacity], invitedBy: inviter?.fullName ?? null, expiresAt: inv!.expiresAt, needsApproval: !inv!.preApprovedById };
+    const pre = Boolean(inv!.preApprovedById) && (await this.preApprovalStands(inv!.caseId, inv!.preApprovedById!));
+    return { debtorName: c.debtorName, ownerOrg: c.ownerOrg.name, capacity: inv!.capacity, label: CAPACITY_LABEL[inv!.capacity as Capacity], invitedBy: inviter?.fullName ?? null, expiresAt: inv!.expiresAt, needsApproval: !pre };
+  }
+
+  /** Whether the professional who pre-approved an invitation still holds an appointment on the case. */
+  private async preApprovalStands(caseId: string, approverId: string) {
+    const rows = await this.prisma.caseAssignment.findMany({ where: { caseId, userId: approverId }, select: { capacity: true, state: true, effectiveFrom: true, effectiveTo: true } });
+    return preApprovalStands(rows, APPOINTED, new Date());
   }
 
   /** Accepting is atomic: the invitation is used up and the assignment created together. */
@@ -176,17 +183,19 @@ export class AccessController {
       // Only one acceptance can flip PENDING → ACCEPTED, even if the link is clicked twice at once.
       const used = await tx.invitation.updateMany({ where: { id: inv!.id, state: 'PENDING' }, data: { state: 'ACCEPTED', acceptedById: user.id, acceptedAt: new Date() } });
       if (used.count !== 1) throw new ConflictException({ code: 'INVITATION_ALREADY_USED', message: REFUSAL_MESSAGE.ALREADY_USED });
-      const pre = Boolean(inv!.preApprovedById);
+      // A pre-approval lapses if the professional who gave it no longer holds the appointment (handover).
+      const lapsed = Boolean(inv!.preApprovedById) && !(await this.preApprovalStands(inv!.caseId, inv!.preApprovedById!));
+      const pre = Boolean(inv!.preApprovedById) && !lapsed;
       const a = await tx.caseAssignment.create({
         data: {
           caseId: inv!.caseId, userId: user.id, capacity: inv!.capacity, representedPartyId: inv!.representedPartyId, authorityNote: inv!.authorityNote,
-          state: pre ? 'ACTIVE' : 'PROPOSED', proposedById: inv!.invitedById, approvedById: inv!.preApprovedById, approvedAt: pre ? new Date() : null,
+          state: pre ? 'ACTIVE' : 'PROPOSED', proposedById: inv!.invitedById, approvedById: pre ? inv!.preApprovedById : null, approvedAt: pre ? new Date() : null,
         },
       });
       await tx.invitation.update({ where: { id: inv!.id }, data: { assignmentId: a.id } });
       await writeAudit(tx, {
         caseId: inv!.caseId, actorId: user.id, capacity: inv!.capacity, action: 'INVITATION_ACCEPTED', entityType: 'CaseAssignment', entityId: a.id,
-        details: { invitationId: inv!.id, state: a.state },
+        details: { invitationId: inv!.id, state: a.state, ...(lapsed ? { preApprovalLapsed: true } : {}) },
       });
       return { caseId: inv!.caseId, assignmentId: a.id, state: a.state };
     });

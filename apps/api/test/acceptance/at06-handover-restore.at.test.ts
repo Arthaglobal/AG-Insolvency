@@ -87,11 +87,13 @@ describe('AT-06 handover and recovery', () => {
   });
 
   it('does not let an invitation pre-approved by the revoked RP give access without the new RP', async () => {
-    const acc = await as(EMAIL.outsider).post('/invitations/accept', { token: pendingToken });
-    // Either refused outright, or accepted only as a proposal waiting for the new RP's approval.
-    if (acc.status < 300) expect(acc.body.state).toBe('PROPOSED');
-    else refused(acc, [400, 403, 409], 'accept an invitation from the revoked RP');
+    expect(ok(await as(EMAIL.outsider).post('/invitations/preview', { token: pendingToken }), 'preview').needsApproval).toBe(true);
+    const acc = ok(await as(EMAIL.outsider).post('/invitations/accept', { token: pendingToken }), 'accept');
+    // Accepted only as a proposal waiting for the new RP's approval.
+    expect(acc.state).toBe('PROPOSED');
     refused(await as(EMAIL.outsider).get(`/cases/${C.caseId}`), 404, 'invitee opens the case');
+    ok(await newRp.post(`/cases/${C.caseId}/assignments/${acc.assignmentId}/approve`), 'new RP approves');
+    expect(ok(await as(EMAIL.outsider).get(`/cases/${C.caseId}`), 'invitee opens the case after approval').actingAs.capacity).toBe('OPERATIONAL_CREDITOR');
   });
 
   it("keeps the outgoing RP's approvals as they were", async () => {

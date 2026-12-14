@@ -49,7 +49,7 @@ describe('AT-04 decisions and minutes', () => {
 
     const v = ok(await coord.post(`/cases/${C.caseId}/meetings/${M.meetingId}/minutes`, {}), 'draft minutes');
     minutesId = v.id;
-    expect(v.body).toMatch(/PASSED|passed/);
+    expect(v.body).toMatch(/Result of voting: for 60%, against 0%, abstained 0%, not voted 40%\. .*Passed\./);
     const body = `${v.body}\n\nThe chair thanked the members (test).`;
     ok(await coord.post(`/cases/${C.caseId}/minutes/${minutesId}/edit`, { body }), 'edit draft');
     ok(await coord.post(`/cases/${C.caseId}/minutes/${minutesId}/status`, { to: 'IN_REVIEW' }), 'send for check');

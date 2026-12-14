@@ -32,7 +32,7 @@ describe('AT-03 attendance and votes', () => {
       ['OC-C', 'Supplier C (test)', 'OPERATIONAL_CREDITOR_REPRESENTATIVE', 'no', EMAIL.oc, '', '0', ''],
       ['DIR-D', 'Director D (test)', 'SUSPENDED_DIRECTOR', 'no', EMAIL.director, '', '0', ''],
     ]));
-    M = await issuedMeeting(C.caseId, 'AT-03 meeting of the CoC (test)');
+    M = await issuedMeeting(C.caseId, 'AT-03 meeting of the CoC (test)', 2);
     [bankA, bankB, director] = await Promise.all(['FC-A', 'FC-B', 'DIR-D'].map((r) => entitlement(C.caseId, M.meetingId, r)));
   });
 
@@ -110,15 +110,15 @@ describe('AT-03 attendance and votes', () => {
   it('computes the outcome in fixed precision under the synthetic rules: 50.0001% passes, 49.9999% does not', async () => {
     const recorded = async (resolutionId: string, entitlementId: string, choice: string, key: string) =>
       ok(await coord.post(`/cases/${C.caseId}/resolutions/${resolutionId}/ballots`, { entitlementId, choice, idempotencyKey: key, evidence: 'Vote received by email from the authorised representative (test)', castAt: at(-2 * HOUR) }), `record ${choice}`);
-    const open = async () => ok(await coord.post(`/cases/${C.caseId}/meetings/${M.meetingId}/resolutions`, { agendaItemId: M.itemId, opensAt: at(-14 * HOUR), closesAt: at(-MIN) }), 'open a closed window');
+    const open = async (agendaItemId: string) => ok(await coord.post(`/cases/${C.caseId}/meetings/${M.meetingId}/resolutions`, { agendaItemId, opensAt: at(-14 * HOUR), closesAt: at(-MIN) }), 'open a closed window');
 
-    const pass = await open();
+    const pass = await open(M.extraItemIds[0]);
     await recorded(pass.id, bankA, 'FOR', `pass-a-${pass.id}`);
     await recorded(pass.id, bankB, 'AGAINST', `pass-b-${pass.id}`);
     const c1 = ok(await as(EMAIL.rp).post(`/cases/${C.caseId}/resolutions/${pass.id}/confirm`), 'confirm 50.0001%');
     expect(c1.outcome).toMatchObject({ outcome: 'PASSED', for: '50.0001', against: '49.9999', denominator: '100', threshold: '50', comparison: 'MORE_THAN' });
 
-    const fail = await open();
+    const fail = await open(M.extraItemIds[1]);
     await recorded(fail.id, bankA, 'AGAINST', `fail-a-${fail.id}`);
     await recorded(fail.id, bankB, 'FOR', `fail-b-${fail.id}`);
     const c2 = ok(await as(EMAIL.rp).post(`/cases/${C.caseId}/resolutions/${fail.id}/confirm`), 'confirm 49.9999%');
