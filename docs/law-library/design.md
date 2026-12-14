@@ -157,6 +157,13 @@ The screen is at `/law` ("The law" in the top bar, for the staff of an insolvenc
 - **What a web search shows.** The Code's page is handle 123456789/2154. The consolidated PDF listed there, `A2016-31.pdf`, is headed "Last Update 18-8-2021", only six days after IBBI's 12.08.2021 consolidation. If that is still the newest file, India Code will not show the IBC (Amendment) Act, 2026 either.
 - **Plan once the site answers.** Fetch the handle page, take the newest consolidated PDF, store it under `vault/law/indiacode/...` with its SHA-256, check its "Last Update" date, and add a later period to the pilot sections only where the words differ from IBBI's 2021 text.
 
+## MCA (www.mca.gov.in), checked at the owner's request on 14 December 2026
+
+- **Automated requests are refused.** The site sits behind Akamai, which answers 403 to curl and to the web-fetch tool. It opens normally in the built-in browser. The law library's downloader therefore cannot use it, and getting around that block is not something we do.
+- **The e-book lists the Code** (Acts & Rules › E-Book › Acts). The page kept sending the browser back to the home page, so its section-by-section timeline could not be read.
+- **Two IBC PDFs answer in the browser.** One is the e-book copy of the Act (`/bin/ebook/dms/getdocument?doc=MzU0OTk%3D&docCategory=Acts`, 821 KB). The other is `/content/dam/mca/pdf/IBC-2016-20230118.pdf` (363 KB, uploaded 18 Jan 2023; a web search shows it headed "File No. 30/38/2021-Insolvency", so probably not the consolidated Code). Their text could not be read here.
+- **No newer consolidation found.** A web search found an MCA copy "Amended Upto 11-08-2021" and nothing that includes the 2026 Amendment Act.
+
 ## Questions for the owner
 
 1. **India Code.** Approved on 14 Dec 2026 but not reachable that day (see above). Retry later, or have the PDF saved by hand from a browser that can open the site.
