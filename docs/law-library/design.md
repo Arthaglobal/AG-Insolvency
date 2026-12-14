@@ -1,7 +1,7 @@
 # Law library: design (AGI-045, plan `pm-law-texts`)
 
 **Date:** 14 December 2026
-**Status:** built on branch `claude/law-texts-87b58a`. The migration is not applied, and no PDF has been downloaded. Both wait for the owner.
+**Status:** built on branch `claude/law-texts-87b58a`. The migration was applied and the first download was run on 14 December 2026, with the owner's go-ahead. The texts are not yet confirmed.
 
 ## What it does
 
@@ -113,8 +113,25 @@ The law becomes one more step of the weekly Sunday update, after the orders:
   - 3 circulars on applications under ss. 7/9 and service under the AAA Rules.
 - **Regulation amendments.** The Regulations page lists principal and consolidated versions only, not the separate amendment regulations. So the amendment history of a regulation is its run of "Amended upto" versions. The Gazette text of each amendment regulation is not on these pages.
 
+## First real run, 14 December 2026 (owner's go-ahead)
+
+- **Migration applied.** `20261214120000_law_library` was applied to `agi` (`pnpm db:migrate`, protect.sql re-run). It was the only pending migration.
+- **Pilot download.** The 39 pilot files came down with no failure, then the rest (see `run-2026-12-14.md`).
+- **Provision texts (all UNCONFIRMED).**
+
+| Instrument | Provisions | Period texts | Versions read |
+| --- | --- | --- | --- |
+| Code | ss. 3, 4, 5, 8, 9, 10A, 65 | 22 | 10 consolidations, 06.06.2018 to 12.08.2021 |
+| AAA Rules | rules 1–10, Forms 1–6 | 33 | as made (30.11.2016), up to 19.03.2019, up to 24.09.2020 |
+
+- **The Code as enacted.** The 2016 Gazette PDF prints section headings in the margin, so its text cannot be split reliably. It is left out, and the earliest Code text held is the consolidation up to 06.06.2018. Those first texts say so in their note.
+- **Footnotes.** IBBI prints amendment footnotes, for example "Ins. by Act No. 26 of 2021, sec. 2 (w.e.f. 04-04-2021)". These are taken out of the words and kept in each text's note. Their "w.e.f." dates are the evidence for confirming in-force dates.
+- **Dates are consolidation dates.** For example, IBBI's consolidation dates s.10A from 05.06.2020, though it applies to defaults from 25.03.2020. So "s.10A as on 1 April 2020" returns nothing until a person confirms or corrects the start date.
+- **Some periods are differences between IBBI's own PDFs, not amendments.** Examples: "(1)" missing from s.4 in the 06.06.2018 consolidation, and a stray quoted line inside s.65 in the 12.08.2021 consolidation. Confirmation should merge or correct these.
+
 ## Questions for the owner
 
-1. **The migration.** May the migration `20261214120000_law_library` be applied (`pnpm db:migrate`)? It only adds five new tables.
-2. **The first run.** May the first real download run go ahead? See `dry-run-2026-12-14.md` for the list. The pilot set goes first, then the rest, all at 5 seconds a request.
-3. **India Code.** Should the current consolidated Code be taken once from India Code, with the same 5-second pace? Without it, today's text is IBBI's 2021 consolidation plus the 2026 Amendment Act, read together by a person.
+1. **India Code.** Should the current consolidated Code be taken once from India Code, with the same 5-second pace? Without it, today's text is IBBI's 2021 consolidation plus the 2026 Amendment Act, read together by a person.
+2. **Confirming the texts.** Who confirms the pilot texts, and how? A small confirmation screen could show each period's words, its footnotes and its in-force dates, with buttons to confirm, correct a date, or merge with the previous period. It is not built yet.
+
+(The migration and the first download run were approved on 14 December 2026.)
