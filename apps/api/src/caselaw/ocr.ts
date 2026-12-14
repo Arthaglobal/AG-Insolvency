@@ -74,6 +74,24 @@ export function quarterTurns(m: number[]): number {
   return c > 0 ? 1 : 3;
 }
 
+/** Left-right mirror of a picture. */
+export function mirror(img: GreyImage): GreyImage {
+  const { width: w, height: h, grey } = img;
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out[y * w + (w - 1 - x)] = grey[y * w + x];
+  return { width: w, height: h, grey: out };
+}
+
+/**
+ * Turns a picture upright for the matrix it is drawn with and the page's own rotation. A matrix with a
+ * negative determinant draws the picture flipped (some scanners store pages mirror-image): it is
+ * mirrored first, then turned. Pure; tested in ocr.test.ts.
+ */
+export function upright(img: GreyImage, m: number[], pageRotate = 0): GreyImage {
+  const flipped = m[0] * m[3] - m[1] * m[2] < 0;
+  return rotate(flipped ? mirror(img) : img, quarterTurns(m) + Math.round(pageRotate / 90));
+}
+
 const mul = (m: number[], n: number[]) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
 
 /**
@@ -164,10 +182,10 @@ export async function pageImages(body: Buffer, onPage: (page: number, images: Gr
           const o = typeof m?.data === 'string' ? ((await objGet(page.objs, m.data)) as PdfImage | null) : m;
           if (!o) continue;
           const g = o.kind ? toGrey(o) : maskToGrey({ width: o.width ?? m.width, height: o.height ?? m.height, data: o.data });
-          if (g && g.width * g.height >= MIN_PIXELS) masks.push(rotate(g, quarterTurns(ctm) + Math.round((page.rotate ?? 0) / 90)));
+          if (g && g.width * g.height >= MIN_PIXELS) masks.push(upright(g, ctm, page.rotate ?? 0));
           continue;
         }
-        if (img && img.width * img.height >= MIN_PIXELS) found.push(rotate(img, quarterTurns(ctm) + Math.round((page.rotate ?? 0) / 90)));
+        if (img && img.width * img.height >= MIN_PIXELS) found.push(upright(img, ctm, page.rotate ?? 0));
       }
       // Where the text is drawn as masks, the pictures underneath are background (stamps, faint copy).
       const use = masks.length ? masks : found;

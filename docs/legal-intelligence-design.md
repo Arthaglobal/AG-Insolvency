@@ -137,3 +137,62 @@ AG Insolvency is to merge into AGCSCM (pm-merge-agcscm). So this engine is built
 3. **Who makes the fingerprints:** a paid service (Voyage AI, which Anthropic recommends; judgments are public, but client facts would leave our servers) or an open model run on our own server.
 4. **A pilot matter:** a real past CIRP whose correct authorities are known, for the test set.
 5. **Next courts and laws to download, and the sources.** This goes with the open point on our rights to use downloaded case law.
+
+## Review of the owner's guide (13 December 2026)
+
+The owner shared "IBC Legal Intelligence Complete Guide" (a Gemini conversation, 13 prompts). The Project Manager's review, discussed with the owner:
+
+- **It confirms this design.** Paragraph-level text with roles, the citation graph, hybrid search with filters first, authorities for and against, placeholders, a test set and a narrow pilot.
+- **Worth adopting:**
+  - a locked argument table, with verbatim quotes checked against the stored text, before any drafting;
+  - a check that each cited paragraph actually supports the sentence citing it (counsel's argument cited as the ruling, passing remark as holding, overbroad rule, reversed rule);
+  - the guide's 17 test cases, after a lawyer checks them;
+  - a pass for the other side's authorities and the cases that distinguished them;
+  - case briefs and bench comparison tables;
+  - user flags on bad citations.
+- **Not adopted as written:**
+  - Python and a separate set of tables (build in this codebase instead);
+  - automatic "overruled" marks by AI (a reviewer confirms every one);
+  - dates, limitation, thresholds and Section 10A left to a model (code computes them);
+  - Gemini or an unapproved embedding service (model policy, client confidentiality).
+- **Note:** the guide's launch checklist shows items as "Done"; that is only the template's example. Nothing in it is built here.
+
+**Decision 6 (owner, 13 Dec 2026): pilot area = reply to a Section 9 application.** Defending an operational creditor's petition (pre-existing dispute under Section 9(5)(ii)(d) and Section 8(2), existence of operational debt and default, the demand notice, threshold, limitation). The test set, the issue map and the first outputs start here.
+
+**Decision 7 (owner, 13 Dec 2026): the owner reviews the pilot himself** (a Chartered Accountant with working knowledge of the IBC). He confirms the test orders, the test cases, the issue map for Section 9 and any "overruled" marks.
+
+**Decision 8 (owner, 13 Dec 2026): Supreme Court decisions come first.** They are final and bind every court and tribunal (Article 141). In practice:
+- the pilot's test set and first paragraph tagging start with the Supreme Court orders on Section 9 (75 in the library, 14 tagged "pre-existing dispute");
+- search and research notes rank Supreme Court authority first, then NCLAT, High Courts and NCLT;
+- where a tribunal order departs from a Supreme Court ruling, it is flagged.
+
+A Supreme Court ruling can still be overruled or explained by a larger bench of the Supreme Court, or overtaken by an amendment (for example the Rs 1 crore threshold, Section 10A). So the good-law check applies to Supreme Court decisions too.
+
+**Decision 9 (owner, 13 Dec 2026): the first output is a research note, not a draft reply.** For a Section 9 matter the note lists, issue by issue:
+- the authorities for and against, with the Supreme Court first;
+- each one cited to the paragraph (and page), with the exact quote checked against the stored text;
+- its good-law status;
+- gaps marked "no authority found".
+
+The full draft reply in Word (stage L5) is built on the note later.
+
+**Meaning search (decision 3) deferred by the owner, 13 Dec 2026:** decide after the pilot's first research note. The pilot uses keyword, section and issue search only.
+
+### Section 9 pilot: steps (13 December 2026)
+
+1. **Issue map for Section 9.** The points a corporate debtor raises:
+   - pre-existing dispute (Sections 8(2), 9(5)(ii)(d));
+   - existence of operational debt;
+   - default;
+   - demand notice (form, service, who may sign);
+   - threshold (Rs 1 lakh, then Rs 1 crore from 24 March 2020);
+   - limitation;
+   - the Section 10A period;
+   - abuse of process (Section 65).
+
+   Each point gets its tests or ingredients and the key words that find it. The owner confirms the map.
+2. **Paragraphs for the 75 Supreme Court Section 9 orders.** Split each into numbered paragraphs with page numbers. Tag each paragraph as holding, passing remark, counsel's argument, facts, quoted law or operative order: AI suggests, rules check. Map each paragraph to the issue points.
+3. **Test set.** The owner confirms about 30 Supreme Court paragraphs, with their issue point and role, and the guide's Section 9 test cases.
+4. **Citations among them.** Which Supreme Court Section 9 rulings cite, follow or explain each other. The owner confirms anything marked overruled or explained.
+5. **First research note**, on a sample (anonymised) Section 9 matter: authorities for and against per issue, quotes checked word for word, good-law status, gaps marked. The model ID and time are recorded.
+6. **Then:** NCLAT next (955 Section 9 orders), then NCLT; the meaning-search decision; the draft reply (L5).

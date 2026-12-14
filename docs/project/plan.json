@@ -768,6 +768,32 @@
    "rev": 1
   },
   {
+   "key": "pm-law-texts",
+   "title": "Download the IBC, MCA rules, IBBI regulations, notifications and circulars, with amendment history (law as on any date)",
+   "milestone": null,
+   "status": "BACKLOG",
+   "area": "Case law",
+   "kind": "FEATURE",
+   "priority": "P2",
+   "owner": "DEV",
+   "detail": "Owner decision 13 Dec 2026: start after the OCR run finishes. Official sources only (IBBI Legal Framework pages; India Code for the Act). Collect the Code as amended plus each Amendment Act and Ordinance; MCA rules incl. the Application to Adjudicating Authority Rules 2016 and forms; all IBBI regulations (current and amendment history); notifications (e.g. threshold Rs 1 crore from 24 Mar 2020) and circulars. Through the polite IBBI queue (5 s), stored in the library on the Seagate (backed up to Google Drive), each with date, source URL and SHA-256 so changes can be detected; structure so each section and regulation can be shown as it stood on a given date. Section 9 pilot first needs ss. 3, 4, 5, 8, 9, 10A, 65 and the AAA Rules. Weekly Sunday check (AGI-042) to look for new amendments too. Register AGI-045.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
+   "key": "li-pilot-s9",
+   "title": "Legal intelligence pilot: research note for a reply to a Section 9 application, Supreme Court first",
+   "milestone": null,
+   "status": "BACKLOG",
+   "area": "Case law",
+   "kind": "FEATURE",
+   "priority": "P2",
+   "owner": "CLAUDE",
+   "detail": "Owner decisions 13 Dec 2026 (6-9 in docs/legal-intelligence-design.md): pilot = Section 9 replies; the owner (CA) reviews; Supreme Court decisions first (75 Section 9 orders); first output a research note, draft reply later; meaning-search decision after the first note. Steps: Section 9 issue map; paragraphs and roles for the 75 SC orders; owner-confirmed test set; citations among them; first research note on an anonymised matter.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
    "key": "li-l1-text",
    "title": "Legal intelligence L1: OCR for scanned orders, numbered paragraphs, judgment details (court, bench, date, parties, outcome, sections and cases cited)",
    "milestone": null,

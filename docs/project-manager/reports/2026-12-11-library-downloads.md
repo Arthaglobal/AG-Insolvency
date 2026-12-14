@@ -51,3 +51,60 @@ On the owner's instruction ("you may start downloading") the NCLT PDF downloads 
 - Every kept PDF has had its text read. 8,053 orders are scanned and need OCR. The OCR run started at 4:38 am with 7,189 of them; the rest, downloaded after it started, are picked up by running `pnpm caselaw:ocr` again when it finishes.
 - 44 not kept: 19 IBBI answers "404 not found"; 19 are larger than the 25 MB limit (up to 63 MB; owner's decision whether the library may keep larger files); 6 failed with a path error (`mkdir '\\?'`), probably during the G: drive problems on 11 Dec, and can be retried.
 - The library job has ended (removed from `.keep-running.json`). The API is still running hidden on port 4100.
+
+## 13 December 2026: OCR restart and the 88 orders hit by the bug
+
+- 11:59 am: OCR restarted with commit 4db4d7c, which skips null pictures (the parent session's fix). 7,015 orders were queued. No "Cannot destructure" errors since the restart.
+- 3:50 pm, with the owner's OK ("Yes"): the OCR mark was cleared on the 88 orders the old code had failed on. They were backed up first to `H:\AG Insolvency Library\ocr-bug-orders-2026-12-13.csv`. The running job's list was fixed when it started, so these 88 are read by one more `pnpm caselaw:ocr` after the current run finishes (about 11 am on 14 Dec).
+
+## 13 December 2026: library backup to Google Drive (owner's decision)
+
+- The owner decided the Seagate library is backed up to Google Drive (plan 2 TB or more), and left the backup decisions to Claude from now on.
+- Destination: `G:\My Drive\AG Insolvency backups\Case-law library\vault\caselaw\<forum>` (Google Drive for desktop uploads it).
+- Supreme Court, High Courts and NCLAT (about 2 GB) were copied first. NCLT (about 26 GB, 10 year folders) is copied by `H:\AG Insolvency Library\backup-nclt-to-google-drive.ps1`, newest year first. Before each year it waits until C: has 8 GB free, because Drive keeps each file on C: until it has uploaded it. Log: `H:\AG Insolvency Library\backup-to-google-drive-log.txt`.
+- To check when done: the file counts on Drive should match the Seagate (28,843 PDFs).
+- 13 Dec, about 5:30 pm: the copy into the Google Drive folder is complete, with 0 failed files. The file counts match the Seagate: Supreme Court 859, NCLAT 4,557, High Courts 592, NCLT 22,639 (28,647 PDFs; some orders share one PDF). Google Drive for desktop is still uploading them to the cloud: the newest and oldest test files were not yet found by a Drive search at 5:30 pm. To be checked again.
+
+## 14 Dec 2026, 10:40 am: orders over 25 MB
+
+- **Owner's decision:** download them; large orders may cover many legal issues and be important.
+- **What there was:** 19 orders over 25 MB, which are all such orders in the index (756 MB; the largest is 61 MB; 16 NCLT, 1 NCLAT, 1 High Court plus one more NCLT).
+- **Code change (uncommitted):**
+  - `apps/api/src/ibbi/ibbi.ts`: `download(url, max)` now takes a limit, and large files get a 5-minute timeout. User attachments keep the 25 MB limit.
+  - `apps/api/src/caselaw/library.ts`: library downloads use `LIBRARY_PDF_MAX`, which is 150 MB.
+- **Data change:** the 19 rows were backed up to `H:\AG Insolvency Library\large-orders-before-retry-2026-12-14.csv`, then `pdf_attempts` and `pdf_error` were reset.
+- **Run:** the library job resumed at 10:41 am.
+
+## 14 Dec 2026, 12:45 pm: OCR finished (AGI-043)
+
+**Library:** 28,862 PDFs. 28,665 of them (99.3%) now have readable text: 20,371 from the PDF's own text and 8,294 by OCR (74,927 pages).
+
+**OCR by court:**
+
+| Court | Read by OCR | Not read |
+| --- | --- | --- |
+| NCLT | 8,229 | 180 |
+| NCLAT | 30 | 10 |
+| Supreme Court | 18 | 5 |
+| High Courts | 17 | 2 |
+
+**Runs:**
+- Main run: 7,015 orders, 54,794 pages, 22.9 hours.
+- Follow-up runs: the 88 orders hit by the bug and the large orders.
+  - Two follow-up runs ran out of memory on one 10-page NCLT order (1 Apr 2024, id 8af34d2a). It is set aside.
+  - Follow-up run 3 had one worker and 3 GB of memory: 89 orders, 12 read.
+
+**197 still without text:**
+
+| Reason | Orders |
+| --- | --- |
+| Text drawn as shapes (needs page rendering) | 143 |
+| Very little text found | 47 |
+| Damaged PDF | 6 |
+| Out of memory | 1 |
+
+**Quality check:**
+- 7,639 OCR'd orders read well: "the" occurs at least 6 times per 1,000 characters.
+- 64 are borderline.
+- **286 are garbled.** Over 2,000 characters, but almost no English words. Sample `nclt/2020/2020-07-15-64e6ca81647783b5.pdf` came out mirror-image, with words reversed ("ni 0SOS" for "In 2020"). The page's picture is flipped in the PDF, and ocr.ts handles only rotations. Fix to propose: detect a flip (negative determinant of the CTM) and mirror before OCR; re-run the 350 garbled and borderline orders.
+- A good sample for comparison is `nclat/2026/2026-08-03-867bedf20369700d.pdf`, page 2, paragraph 4.

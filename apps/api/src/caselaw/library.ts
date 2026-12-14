@@ -9,7 +9,7 @@ import { CaseActor, CurrentActor, CurrentUser, requireCap } from '../auth/actor'
 import { AuthGuard } from '../auth/auth.guard';
 import { parse } from '../common/validation';
 import { DocumentStorage, LocalStorage, sha256Hex, storageFromEnv } from '../documents/storage';
-import { IbbiService } from '../ibbi/ibbi';
+import { IbbiService, LIBRARY_PDF_MAX } from '../ibbi/ibbi';
 import { PrismaService } from '../prisma/prisma.service';
 import { Forum, FORUM_LABEL, FORUMS } from './caselaw-rules';
 import { ISSUE_KEYS, ISSUES, issueLabel, suggestIssues } from './issues';
@@ -220,7 +220,7 @@ export class CaseLawLibrary {
     const r = await this.prisma.caseLaw.findUnique({ where: { id } });
     if (!r?.pdfUrl) throw new NotFoundException({ code: 'NO_PDF', message: 'IBBI lists this order without a PDF.' });
     if (r.storageKey) return 0;
-    const f = await this.ibbi.download(r.pdfUrl);
+    const f = await this.ibbi.download(r.pdfUrl, LIBRARY_PDF_MAX);
     const sha = sha256Hex(f.body);
     const key = libraryKey(r.forum, iso(r.orderDate), sha);
     const q = `quarantine/${key}`;

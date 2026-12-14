@@ -19,6 +19,8 @@ const DISCLAIMER = 'Copied from ibbi.gov.in. IBBI receives orders from various s
 const CIN_COOLDOWN_MS = 10 * 60 * 1000;
 const PAGE_MAX = 3 * 1024 * 1024;
 const PDF_MAX = 25 * 1024 * 1024;
+/** Orders kept in the case-law library may be larger than an attachment (long judgments, owner's decision 14 Dec 2026). */
+export const LIBRARY_PDF_MAX = 150 * 1024 * 1024;
 
 /**
  * Polite, on-demand access to ibbi.gov.in: one person, one case, one request at a time. No crawling
@@ -58,7 +60,7 @@ export class IbbiService {
 
   private async get(url: string, max: number): Promise<{ status: number; contentType: string; body: Buffer }> {
     if (!isIbbiUrl(url)) throw new ForbiddenException('Only ibbi.gov.in addresses can be fetched.');
-    const res = await fetch(url, { headers: this.headers(), redirect: 'follow', signal: AbortSignal.timeout(20_000) }).catch((e: unknown) => {
+    const res = await fetch(url, { headers: this.headers(), redirect: 'follow', signal: AbortSignal.timeout(max > PDF_MAX ? 300_000 : 20_000) }).catch((e: unknown) => {
       throw new ServiceUnavailableException({ code: 'IBBI_UNREACHABLE', message: `IBBI's website did not respond (${e instanceof Error ? e.message : 'network error'}). Try again later.` });
     });
     if (!isIbbiUrl(res.url || url)) throw new ForbiddenException('IBBI redirected to another website; nothing was fetched.');
@@ -122,12 +124,12 @@ export class IbbiService {
     return { fetchedAt: row.fetchedAt, cached: false, url, ...summary };
   }
 
-  async download(url: string) {
+  async download(url: string, max = PDF_MAX) {
     this.ensureOn();
     const fetchedAt = new Date();
-    const f = await this.polite(() => this.get(url, PDF_MAX));
+    const f = await this.polite(() => this.get(url, max));
     if (f.status !== 200) throw new ServiceUnavailableException({ code: 'IBBI_STATUS', message: `IBBI answered with status ${f.status}; nothing was attached.` });
-    refuseIf(downloadProblems({ url, contentType: f.contentType, size: f.body.length, firstBytes: f.body.subarray(0, 1024) }, PDF_MAX), 'IBBI_FILE_REFUSED');
+    refuseIf(downloadProblems({ url, contentType: f.contentType, size: f.body.length, firstBytes: f.body.subarray(0, 1024) }, max), 'IBBI_FILE_REFUSED');
     return { ...f, fetchedAt };
   }
 }

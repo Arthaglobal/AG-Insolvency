@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskToGrey, pgm, quarterTurns, rotate, toGrey, upscaleIfSmall } from './ocr';
+import { maskToGrey, mirror, pgm, quarterTurns, rotate, toGrey, upright, upscaleIfSmall } from './ocr';
 import { joinPages } from './text-rules';
 
 // A 3 x 2 picture: row 0 = 1 2 3, row 1 = 4 5 6.
@@ -60,4 +60,14 @@ describe('toGrey with a picture pdf.js could not decode', () => {
     expect(toGrey(null)).toBeNull();
     expect(toGrey(undefined)).toBeNull();
   });
+});
+
+describe('mirror and upright', () => {
+  it('mirrors left to right', () => expect(mirror(img)).toEqual({ width: 3, height: 2, grey: Uint8Array.from([3, 2, 1, 6, 5, 4]) }));
+  it('leaves an upright picture alone', () => expect(upright(img, [600, 0, 0, 800, 0, 0])).toBe(img));
+  it('un-mirrors a picture drawn left-right flipped (a < 0)', () => expect(upright(img, [-600, 0, 0, 800, 600, 0])).toEqual(mirror(img)));
+  it('un-flips a picture drawn upside-down-mirrored (d < 0): rows reversed', () =>
+    expect(upright(img, [600, 0, 0, -800, 0, 800])).toEqual({ width: 3, height: 2, grey: Uint8Array.from([4, 5, 6, 1, 2, 3]) }));
+  it('still turns a plain rotated picture without mirroring', () => expect(upright(img, [-600, 0, 0, -800, 600, 800])).toEqual(rotate(img, 2)));
+  it('adds the page rotation', () => expect(upright(img, [600, 0, 0, 800, 0, 0], 90)).toEqual(rotate(img, 1)));
 });
