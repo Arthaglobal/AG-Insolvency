@@ -5,6 +5,7 @@
 import { PrismaClient } from '@prisma/client';
 import { DocumentStorage, sha256Hex } from '../documents/storage';
 import { LIBRARY_PDF_MAX } from '../ibbi/ibbi';
+import { AmendingAct, applySteps, wordsNotInAct } from './law-amend';
 import {
   Classified, classifyEntry, instrumentKeyFor, isPilot, KNOWN_INSTRUMENTS, LAW_PAGES, LAW_SECTIONS, LawSection, lawStorageKey, ListingEntry,
   parseLawListing, periodsFromConsolidations, planAction, PILOT_PROVISIONS, provisionSortKey, splitForms, splitProvisions, SplitProvision,
@@ -201,6 +202,59 @@ export class LawLibrary {
         });
         out.texts++;
       }
+    }
+    return out;
+  }
+
+  /**
+   * Applies an amending Act (written down as editing steps) to the provisions of an instrument: for
+   * each provision in force, the open period is closed on the commencement date and a new period
+   * starts with the amended words, UNCONFIRMED and linked to the amending Act. A provision is left
+   * alone, and reported, when any step cannot be placed, when a new word is not in the Act, when
+   * its open period is confirmed, or when a period from that date already exists. Provisions not
+   * yet in force get a note on their open period instead.
+   */
+  async applyAmendingAct(instrumentKey: string, act: AmendingAct, log: Log = () => undefined): Promise<{ applied: string[]; noted: string[]; refused: string[] }> {
+    if (!this.prisma || !this.storage) throw new Error('Applying an amending Act needs the database and the library folder.');
+    const inst = await this.prisma.lawInstrument.findUniqueOrThrow({ where: { key: instrumentKey } });
+    const doc = await this.prisma.lawDocument.findFirst({ where: { title: act.title, language: 'en', storageKey: { not: null } } });
+    if (!doc) throw new Error(`${act.title} is not held in the law library.`);
+    const actText = await pdfText(await this.storage.readVault(doc.storageKey!));
+    const out = { applied: [] as string[], noted: [] as string[], refused: [] as string[] };
+    for (const p of act.provisions) {
+      const prov = await this.prisma.lawProvision.findUnique({ where: { instrumentId_ref: { instrumentId: inst.id, ref: p.ref } } });
+      const open = prov && await this.prisma.lawProvisionText.findFirst({ where: { provisionId: prov.id, inForceTo: null } });
+      const refuse = (why: string) => { out.refused.push(`${p.ref}: ${why}`); log(`s.${p.ref} not changed: ${why}`); };
+      if (!prov || !open) { refuse('no text of this provision is held'); continue; }
+      const bad = wordsNotInAct(p.steps, actText);
+      if (bad.length) { refuse(`new words of ${bad.join(', ')} not found verbatim in the Act`); continue; }
+      const r = applySteps(open.body, p.steps);
+      if (r.problems.length) { refuse(r.problems.join('; ')); continue; }
+      const how = `${act.title} (${p.actSections})`;
+      if (p.inForceFrom === null) {
+        const line = `Amended by ${how}, which is not yet in force (not among the provisions notified by ${act.commencement}).`;
+        if (!open.note?.includes(line)) await this.prisma.lawProvisionText.update({ where: { id: open.id }, data: { note: [open.note, line].filter(Boolean).join('\n') } });
+        out.noted.push(p.ref); log(`s.${p.ref}: noted as amended but not yet in force`);
+        continue;
+      }
+      const from = day(p.inForceFrom);
+      if (await this.prisma.lawProvisionText.count({ where: { provisionId: prov.id, inForceFrom: from } })) { refuse(`a period from ${p.inForceFrom} already exists`); continue; }
+      if (open.status === 'CONFIRMED') { refuse('its open period is confirmed; reopen it first'); continue; }
+      if (open.inForceFrom >= from) { refuse(`its open period starts on or after ${p.inForceFrom}`); continue; }
+      await this.prisma.$transaction([
+        this.prisma.lawProvisionText.update({ where: { id: open.id }, data: { inForceTo: from } }),
+        this.prisma.lawProvisionText.create({
+          data: {
+            provisionId: prov.id, inForceFrom: from, inForceTo: null, heading: p.heading ?? open.heading, body: r.body,
+            basis: 'AMENDMENT', sourceDocumentId: open.sourceDocumentId, sourceSha256: open.sourceSha256, amendingDocumentId: doc.id,
+            note: [
+              `Draft: the text before, with ${how} applied by the law library's code from steps drafted by Claude (claude-opus-5-5) on 14.12.2026; in force from ${act.commencement}. Check every change against the Act.`,
+              `Changes: ${p.steps.map((s) => `${s.act} ${s.op === 'replace' ? 'substitutes' : s.op === 'omit' ? 'omits' : 'inserts'} "${(s.text ?? s.find).slice(0, 80)}${(s.text ?? s.find).length > 80 ? '…' : ''}"`).join(' | ')}`,
+            ].join('\n'),
+          },
+        }),
+      ]);
+      out.applied.push(p.ref); log(`s.${p.ref}: new period from ${p.inForceFrom} (${p.steps.length} changes)`);
     }
     return out;
   }

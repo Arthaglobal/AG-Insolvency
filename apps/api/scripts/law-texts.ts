@@ -11,6 +11,8 @@
 //                                               notifications under ss. 3, 4, 5, 8, 9, 10A, 65)
 //   pnpm law:texts -- --run --sections act,rules --limit 10
 //   pnpm law:texts -- --run --recheck           downloads held files again to see whether IBBI changed them
+//   pnpm law:texts -- --amend ibc-2016             applies the 2026 Amendment Act (src/law/amendments) as draft periods.
+//   pnpm law:texts -- --provisions --all ibc-2016   reads every provision of one instrument.
 //   pnpm law:texts -- --provisions              reads the pilot provisions (ibc-2016, aaa-rules-2016) from
 //                                               the PDFs held, one text per period, UNCONFIRMED
 import { PrismaClient } from '@prisma/client';
@@ -20,6 +22,7 @@ import { dirname, join, resolve } from 'node:path';
 import { LocalStorage } from '../src/documents/storage';
 import { IbbiService } from '../src/ibbi/ibbi';
 import { LawLibrary, Planned } from '../src/law/law-library';
+import { IBC_AMENDMENT_ACT_2026 } from '../src/law/amendments/ibc-amendment-act-2026';
 import { LAW_SECTIONS, LawSection, PILOT_PROVISIONS } from '../src/law/law-rules';
 import type { PrismaService } from '../src/prisma/prisma.service';
 
@@ -78,9 +81,20 @@ async function main() {
   const ibbi = new IbbiService(null as unknown as PrismaService);
   const lib = new LawLibrary(prisma, ibbi, run || provisions ? new LocalStorage(root) : null);
 
+  // --amend ibc-2016: apply the amending Acts written down in src/law/amendments (2026 Act).
+  if (has('amend')) {
+    const key = arg('amend') ?? 'ibc-2016';
+    const r = await new LawLibrary(prisma, ibbi, new LocalStorage(root)).applyAmendingAct(key, IBC_AMENDMENT_ACT_2026, (l) => console.log(`${stamp()} ${l}`));
+    console.log(`Applied: ${r.applied.join(', ') || 'none'}. Noted (not yet in force): ${r.noted.join(', ') || 'none'}. Refused: ${r.refused.join('; ') || 'none'}.`);
+    await prisma?.$disconnect();
+    return;
+  }
+
   if (provisions) {
-    for (const key of Object.keys(PILOT_PROVISIONS)) {
-      const r = await lib.readProvisions(key, undefined, (l) => console.log(`${stamp()} ${l}`));
+    // --all <key>: every provision of that instrument, not only the pilot ones.
+    const allKey = arg('all');
+    for (const key of allKey ? [allKey] : Object.keys(PILOT_PROVISIONS)) {
+      const r = await lib.readProvisions(key, allKey ? 'ALL' : undefined, (l) => console.log(`${stamp()} ${l}`));
       console.log(`${key}: ${r.provisions} provisions, ${r.texts} texts recorded (UNCONFIRMED).${r.skipped.length ? ` Skipped: ${r.skipped.join('; ')}.` : ''}`);
       if (r.note) console.log(`  Note: ${r.note}`);
     }

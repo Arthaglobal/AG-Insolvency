@@ -164,6 +164,26 @@ The screen is at `/law` ("The law" in the top bar, for the staff of an insolvenc
 - **Two IBC PDFs answer in the browser.** One is the e-book copy of the Act (`/bin/ebook/dms/getdocument?doc=MzU0OTk%3D&docCategory=Acts`, 821 KB). The other is `/content/dam/mca/pdf/IBC-2016-20230118.pdf` (363 KB, uploaded 18 Jan 2023; a web search shows it headed "File No. 30/38/2021-Insolvency", so probably not the consolidated Code). Their text could not be read here.
 - **No newer consolidation found.** A web search found an MCA copy "Amended Upto 11-08-2021" and nothing that includes the 2026 Amendment Act.
 
+## Every section, and the 2026 Amendment Act (14 December 2026)
+
+The owner's point: a judgment has to be read with the Code as it stood on the dates that mattered in that case. A later amendment does not make the judgment wrong.
+
+- **Every section of the Code is now in the library.** `pnpm law:texts -- --provisions --all ibc-2016` read them from IBBI's nine consolidations (2018–2021): 279 provisions with 468 periods, all UNCONFIRMED.
+  - Not read yet: section 239, and sections 54-I and 54-O, whose numbers are printed with a hyphen.
+- **How the 2026 Act is applied.**
+  - **The steps.** Each change the Act makes is written down as an editing step in `apps/api/src/law/amendments/ibc-amendment-act-2026.ts`: the words to find, and the new words copied from the Gazette.
+  - **The code** (`src/law/law-amend.ts`, `pnpm law:texts -- --amend ibc-2016`):
+    - It places each step only where its words are found exactly once.
+    - It refuses a whole section if any step cannot be placed, or if any new word is not in the Act verbatim.
+    - It closes the open period on the commencement date and opens a new period with basis AMENDMENT, linked to the Act (`amending_document_id`).
+    - Each new period is UNCONFIRMED and carries a note listing its changes.
+- **Commencement.** S.O. 2625(E) of 22.05.2026 brought most of the Act into force on 26.05.2026, but not sections 7, 40 (the new Chapter IV-A, creditor-initiated process), 42 (Chapter VA, group insolvency), 45, 47, 60, 67 or 71, nor parts of 34, 69 and 70. Changes made by those sections get a note on the open period, not a new period.
+- **Done so far (the pilot sections).**
+  - New periods from 26.05.2026 for s.3 (Act s.2), s.5 (Act s.3) and s.9 (Act s.5).
+  - A note on s.65 that Act s.45 is enacted but not yet in force.
+  - Sections 4, 8 and 10A are not amended by the 2026 Act.
+- **Still to do.** The other sections the Act amends, inserts or omits, written down the same way.
+
 ## Questions for the owner
 
 1. **India Code.** Approved on 14 Dec 2026 but not reachable that day (see above). Retry later, or have the PDF saved by hand from a browser that can open the site.
