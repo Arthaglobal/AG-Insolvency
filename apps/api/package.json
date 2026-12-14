@@ -14,7 +14,8 @@
     "postinstall": "prisma generate",
     "test": "vitest run src",
     "ibbi:probe": "tsx scripts/ibbi-probe.ts",
-    "caselaw:ocr": "tsx scripts/caselaw-ocr.ts"
+    "caselaw:ocr": "tsx scripts/caselaw-ocr.ts",
+    "law:texts": "tsx scripts/law-texts.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

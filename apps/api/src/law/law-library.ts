@@ -1,0 +1,194 @@
+// Law library (register AGI-045): collects the Code, rules, regulations, notifications and circulars
+// from IBBI's Legal Framework pages into the case-law library (vault/law/...), records each copy
+// with its date, address and SHA-256, and reads the text of chosen provisions for each period.
+// All requests go through IbbiService's polite queue (one at a time, 5 s apart, ibbi.gov.in only).
+import { PrismaClient } from '@prisma/client';
+import { DocumentStorage, sha256Hex } from '../documents/storage';
+import { LIBRARY_PDF_MAX } from '../ibbi/ibbi';
+import {
+  Classified, classifyEntry, instrumentKeyFor, isPilot, KNOWN_INSTRUMENTS, LAW_PAGES, LAW_SECTIONS, LawSection, lawStorageKey, ListingEntry,
+  parseLawListing, periodsFromConsolidations, planAction, PILOT_PROVISIONS, provisionSortKey, splitForms, splitProvisions, SplitProvision,
+} from './law-rules';
+
+export interface Fetcher {
+  fetchPage(url: string): Promise<{ status: number; html: string }>;
+  download(url: string, max?: number): Promise<{ body: Buffer; fetchedAt: Date }>;
+}
+export type Planned = ListingEntry & Classified & { action: ReturnType<typeof planAction>; pilot: boolean };
+type Log = (line: string) => void;
+
+const MAX_PAGES_PER_SECTION = 30;
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+/** pdf.js 3.11 (legacy build), as the case-law library uses; text page by page. */
+export async function pdfText(body: Buffer): Promise<string> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const lib = require('pdfjs-dist/legacy/build/pdf.js') as { getDocument(src: object): { promise: Promise<{ numPages: number; getPage(n: number): Promise<{ getTextContent(): Promise<{ items: { str?: string; hasEOL?: boolean }[] }> }>; destroy(): Promise<void> }> } };
+  const doc = await lib.getDocument({ data: new Uint8Array(body), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false, verbosity: 0 }).promise;
+  try {
+    const parts: string[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const tc = await (await doc.getPage(i)).getTextContent();
+      parts.push(tc.items.map((it) => (it.str ?? '') + (it.hasEOL ? '\n' : ' ')).join(''));
+    }
+    return parts.join('\n\n');
+  } finally {
+    await doc.destroy().catch(() => undefined);
+  }
+}
+
+export class LawLibrary {
+  constructor(private readonly prisma: PrismaClient | null, private readonly ibbi: Fetcher, private readonly storage: DocumentStorage | null) {}
+
+  /** Reads every listing page of the chosen sections (page 1, then the pages it links to). */
+  async survey(sections: LawSection[] = LAW_SECTIONS, log: Log = () => undefined): Promise<{ entries: (ListingEntry & Classified)[]; warnings: string[]; pagesRead: number }> {
+    const entries: (ListingEntry & Classified)[] = [];
+    const warnings: string[] = [];
+    let pagesRead = 0;
+    for (const section of sections) {
+      const queue = [LAW_PAGES[section]];
+      const done = new Set<string>();
+      while (queue.length && done.size < MAX_PAGES_PER_SECTION) {
+        const url = queue.shift()!;
+        if (done.has(url)) continue;
+        done.add(url);
+        try {
+          const page = await this.ibbi.fetchPage(url);
+          pagesRead++;
+          if (page.status !== 200) { warnings.push(`${url}: IBBI answered ${page.status}.`); continue; }
+          const r = parseLawListing(page.html, url, section);
+          warnings.push(...r.warnings.map((w) => `${url}: ${w}`));
+          for (const e of r.entries) if (!entries.some((x) => x.url === e.url)) entries.push({ ...e, ...classifyEntry(e) });
+          for (const p of r.pages) if (!done.has(p) && !queue.includes(p)) queue.push(p);
+          log(`${section}: ${url.replace('https://ibbi.gov.in', '')} read, ${r.entries.length} entries`);
+        } catch (e) {
+          warnings.push(`${url}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      if (queue.length) warnings.push(`${section}: stopped after ${MAX_PAGES_PER_SECTION} pages; ${queue.length} more not read.`);
+    }
+    return { entries, warnings, pagesRead };
+  }
+
+  /** What a download run would do with each entry, from what the library already holds (no database: everything is new). */
+  async plan(entries: (ListingEntry & Classified)[]): Promise<Planned[]> {
+    const held = new Map<string, { sha256: string | null; attempts: number }>();
+    if (this.prisma) {
+      for (const d of await this.prisma.lawDocument.findMany({ select: { sourceUrl: true, sha256: true, attempts: true } })) held.set(d.sourceUrl, d);
+    }
+    return entries.map((e) => ({ ...e, action: planAction(e, held.get(e.url)), pilot: isPilot(e) }));
+  }
+
+  private async instrumentId(e: ListingEntry & Classified): Promise<string | null> {
+    if (!e.instrumentKey || !this.prisma) return null;
+    const known = KNOWN_INSTRUMENTS.find((k) => k.key === e.instrumentKey) ?? instrumentKeyFor(e.section, e.title)?.known ?? null;
+    const kind = known?.kind ?? (e.section === 'rules' ? 'RULES' : e.section === 'regulations' ? 'REGULATIONS' : 'ACT');
+    const shortTitle = known?.shortTitle ?? e.title.replace(/\s*\((?:amended\s+)?up\s*to[^)]*\)/i, '').replace(/\s*\((?:\w+\s+)?Amendment\)/i, '');
+    const row = await this.prisma.lawInstrument.upsert({
+      where: { key: e.instrumentKey },
+      create: { key: e.instrumentKey, kind, title: shortTitle, shortTitle, authority: known?.authority ?? (kind === 'REGULATIONS' ? 'IBBI' : kind === 'RULES' ? 'MCA' : 'PARLIAMENT'), enactedOn: e.docKind === 'PRINCIPAL' ? day(e.listedOn) : null },
+      update: e.docKind === 'PRINCIPAL' ? { enactedOn: day(e.listedOn) } : {},
+    });
+    return row.id;
+  }
+
+  /**
+   * Downloads the planned entries (English PDFs not yet held; with recheck, held ones again to see
+   * whether IBBI changed the file). A changed file is kept beside the earlier one.
+   */
+  async download(planned: Planned[], opts: { limit?: number; recheck?: boolean; log?: Log } = {}): Promise<{ downloaded: number; unchanged: number; changed: number; failed: number }> {
+    if (!this.prisma || !this.storage) throw new Error('Downloading needs the database and the library folder.');
+    const log = opts.log ?? (() => undefined);
+    const todo = planned.filter((p) => p.action === 'DOWNLOAD' || (opts.recheck && p.action === 'HELD')).slice(0, opts.limit ?? Infinity);
+    const out = { downloaded: 0, unchanged: 0, changed: 0, failed: 0 };
+    const now = new Date();
+    // Everything seen on IBBI today is marked seen, downloaded or not.
+    await this.prisma.lawDocument.updateMany({ where: { sourceUrl: { in: planned.map((p) => p.url) } }, data: { lastSeenAt: now } });
+    for (const p of todo) {
+      const base = {
+        section: p.section, listedOn: day(p.listedOn), title: p.title, docKind: p.docKind, instrumentId: await this.instrumentId(p),
+        asAmendedUpto: p.asAmendedUpto ? day(p.asAmendedUpto) : null, provisionRefs: p.provisionRefs, language: p.language, sourcePage: LAW_PAGES[p.section],
+      };
+      const doc = await this.prisma.lawDocument.upsert({ where: { sourceUrl: p.url }, create: { ...base, sourceUrl: p.url }, update: { ...base, lastSeenAt: now } });
+      try {
+        const f = await this.ibbi.download(p.url, LIBRARY_PDF_MAX);
+        const sha = sha256Hex(f.body);
+        const prior = await this.prisma.lawFile.findUnique({ where: { documentId_sha256: { documentId: doc.id, sha256: sha } } });
+        if (prior) {
+          out.unchanged++;
+          await this.prisma.lawDocument.update({ where: { id: doc.id }, data: { fetchedAt: f.fetchedAt, error: null } });
+          continue;
+        }
+        const key = lawStorageKey(p.section, p.listedOn, p.title, sha);
+        const q = `law-incoming/${sha}.pdf`;
+        await this.storage.putQuarantine(q, f.body, 'application/pdf', sha);
+        await this.storage.promote(q, key);
+        const changed = !!doc.sha256 && doc.sha256 !== sha;
+        await this.prisma.$transaction([
+          this.prisma.lawFile.create({ data: { documentId: doc.id, sha256: sha, bytes: f.body.length, storageKey: key, fetchedAt: f.fetchedAt } }),
+          this.prisma.lawDocument.update({ where: { id: doc.id }, data: { sha256: sha, storageKey: key, bytes: f.body.length, fetchedAt: f.fetchedAt, error: null, attempts: { increment: 1 }, ...(changed ? { changedAt: f.fetchedAt } : {}) } }),
+        ]);
+        if (changed) { out.changed++; log(`CHANGED on IBBI: ${p.title} (${p.url})`); } else out.downloaded++;
+        log(`${p.section} ${p.listedOn} ${p.title.slice(0, 90)}: ${Math.round(f.body.length / 1024)} KB`);
+      } catch (e) {
+        out.failed++;
+        const msg = e instanceof Error ? e.message : String(e);
+        await this.prisma.lawDocument.update({ where: { id: doc.id }, data: { attempts: { increment: 1 }, error: msg.slice(0, 500) } });
+        log(`FAILED ${p.title.slice(0, 90)}: ${msg}`);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Reads the words of the chosen provisions from every consolidated version of an instrument held
+   * in the library (and the principal text as first enacted), and records one text per period,
+   * UNCONFIRMED. A provision that already has texts is left alone (a person may have checked them).
+   */
+  async readProvisions(instrumentKey: string, refs: string[] | 'ALL' = PILOT_PROVISIONS[instrumentKey] ?? 'ALL', log: Log = () => undefined): Promise<{ provisions: number; texts: number; skipped: string[]; note: string | null }> {
+    if (!this.prisma || !this.storage) throw new Error('Reading provisions needs the database and the library folder.');
+    const inst = await this.prisma.lawInstrument.findUnique({ where: { key: instrumentKey } });
+    if (!inst) throw new Error(`No ${instrumentKey} in the law library yet: download it first.`);
+    const docs = await this.prisma.lawDocument.findMany({ where: { instrumentId: inst.id, storageKey: { not: null }, language: 'en' }, orderBy: { listedOn: 'asc' } });
+    const versions = docs.filter((d) => d.docKind === 'CONSOLIDATED' || d.docKind === 'PRINCIPAL').map((d) => ({ doc: d, upto: iso(d.asAmendedUpto ?? d.listedOn) }));
+    if (!versions.length) throw new Error(`No principal or consolidated version of ${instrumentKey} is held.`);
+    const split = new Map<string, Map<string, SplitProvision>>();
+    for (const v of versions) {
+      const text = await pdfText(await this.storage.readVault(v.doc.storageKey!));
+      const parts = [...splitProvisions(text), ...splitForms(text)];
+      split.set(v.upto, new Map(parts.map((p) => [p.ref, p])));
+      log(`${v.upto} ${v.doc.title.slice(0, 80)}: ${parts.length} provisions read`);
+    }
+    const latest = versions[versions.length - 1].upto;
+    const later = docs.filter((d) => ['AMENDMENT', 'ORDINANCE'].includes(d.docKind) && iso(d.listedOn) > latest);
+    const note = later.length ? `IBBI's latest consolidation of this instrument is up to ${latest}. Later amendments are not reflected here: ${later.map((d) => `${d.title} (${iso(d.listedOn)})`).join('; ')}. Check them before relying on this text.` : null;
+    const wanted = refs === 'ALL' ? [...new Set([...split.values()].flatMap((m) => [...m.keys()]))] : refs;
+    const out = { provisions: 0, texts: 0, skipped: [] as string[], note };
+    for (const ref of wanted) {
+      const periods = periodsFromConsolidations(versions.map((v) => ({ upto: v.upto, provision: split.get(v.upto)?.get(ref) ?? null })));
+      if (!periods.length) { out.skipped.push(`${ref} (not found in any version)`); continue; }
+      const isForm = ref.startsWith('Form ');
+      const kind = isForm ? 'FORM' : inst.kind === 'ACT' ? 'SECTION' : inst.kind === 'RULES' ? 'RULE' : 'REGULATION';
+      const prov = await this.prisma.lawProvision.upsert({
+        where: { instrumentId_ref: { instrumentId: inst.id, ref } },
+        create: { instrumentId: inst.id, ref, kind, heading: periods[periods.length - 1].heading, sortKey: isForm ? 1_000_000 + provisionSortKey(ref.slice(5)) : provisionSortKey(ref) },
+        update: {},
+      });
+      if (await this.prisma.lawProvisionText.count({ where: { provisionId: prov.id } })) { out.skipped.push(`${ref} (texts already recorded)`); continue; }
+      out.provisions++;
+      for (const p of periods) {
+        const src = versions.find((v) => v.upto === p.sourceUpto)!.doc;
+        await this.prisma.lawProvisionText.create({
+          data: {
+            provisionId: prov.id, inForceFrom: day(p.from), inForceTo: p.to ? day(p.to) : null, heading: p.heading, body: p.body,
+            basis: src.docKind === 'PRINCIPAL' ? 'ORIGINAL' : 'CONSOLIDATION', sourceDocumentId: src.id, sourceSha256: src.sha256,
+            note: p.to === null ? note : null,
+          },
+        });
+        out.texts++;
+      }
+    }
+    return out;
+  }
+}

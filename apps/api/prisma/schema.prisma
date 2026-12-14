@@ -1769,3 +1769,134 @@ model ProjectNote {
   @@index([itemId])
   @@map("project_notes")
 }
+
+// ---------------------------------------------------------------------------------------------
+// Law library (register AGI-045, plan pm-law-texts): the Code, rules, regulations, notifications
+// and circulars, copied from IBBI's Legal Framework pages with their date, address and SHA-256,
+// and each provision's text as it stood between two dates ("the law as on a date"). Shared by the
+// practice like case law: no row-level security, and the API never deletes a row.
+// ---------------------------------------------------------------------------------------------
+
+/// One law: the Code, a set of rules or a set of regulations (amendments are LawDocuments of it).
+model LawInstrument {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Stable key, e.g. ibc-2016, aaa-rules-2016, cirp-regulations-2016.
+  key        String         @unique
+  /// ACT | RULES | REGULATIONS
+  kind       String
+  title      String
+  shortTitle String         @map("short_title")
+  /// PARLIAMENT | MCA | IBBI
+  authority  String
+  enactedOn  DateTime?      @map("enacted_on") @db.Date
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  documents  LawDocument[]
+  provisions LawProvision[]
+
+  @@map("law_instruments")
+}
+
+/// One entry on an IBBI Legal Framework page (an Act, an amendment, a consolidated version, a
+/// notification, a circular ...) and the latest copy kept in the library.
+model LawDocument {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// IBBI page it is listed on: act | rules | regulations | notifications | circulars | other-authorities
+  section       String
+  listedOn      DateTime           @map("listed_on") @db.Date
+  title         String
+  /// PRINCIPAL | CONSOLIDATED | AMENDMENT | ORDINANCE | BILL | CORRIGENDUM | NOTIFICATION | CIRCULAR | ORDER | OTHER
+  docKind       String             @map("doc_kind")
+  instrumentId  String?            @map("instrument_id") @db.Uuid
+  instrument    LawInstrument?     @relation(fields: [instrumentId], references: [id])
+  /// For a consolidated version: the date it is "amended up to".
+  asAmendedUpto DateTime?          @map("as_amended_upto") @db.Date
+  /// Provisions the document is made under or speaks of, read from its title (e.g. 4, 5(15), 10A).
+  provisionRefs String[]           @default([]) @map("provision_refs")
+  /// en | hi
+  language      String             @default("en")
+  sourceUrl     String             @unique @map("source_url")
+  sourcePage    String             @map("source_page")
+  firstSeenAt   DateTime           @default(now()) @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt    DateTime           @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// Latest copy in the library (vault/law/...).
+  storageKey    String?            @map("storage_key")
+  sha256        String?
+  bytes         Int?
+  fetchedAt     DateTime?          @map("fetched_at") @db.Timestamptz(3)
+  /// Set when a later download returned different bytes from the same address.
+  changedAt     DateTime?          @map("changed_at") @db.Timestamptz(3)
+  attempts      Int                @default(0)
+  error         String?
+  files         LawFile[]
+  textsFrom     LawProvisionText[] @relation("LawTextSource")
+  textsAmended  LawProvisionText[] @relation("LawTextAmendedBy")
+
+  @@index([section, listedOn])
+  @@index([instrumentId])
+  @@map("law_documents")
+}
+
+/// Every distinct copy ever downloaded for a LawDocument (a changed file keeps its earlier copy).
+model LawFile {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId String      @map("document_id") @db.Uuid
+  document   LawDocument @relation(fields: [documentId], references: [id])
+  sha256     String
+  bytes      Int
+  storageKey String      @map("storage_key")
+  fetchedAt  DateTime    @default(now()) @map("fetched_at") @db.Timestamptz(3)
+
+  @@unique([documentId, sha256])
+  @@map("law_files")
+}
+
+/// A section, rule, regulation, schedule or form of an instrument.
+model LawProvision {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  instrumentId String             @map("instrument_id") @db.Uuid
+  instrument   LawInstrument      @relation(fields: [instrumentId], references: [id])
+  /// As cited: "9", "10A", "5(21)" is not a provision but part of "5"; rules and regulations use their number too.
+  ref          String
+  /// SECTION | RULE | REGULATION | SCHEDULE | FORM
+  kind         String
+  heading      String?
+  /// Order within the instrument (10A after 10, before 11).
+  sortKey      Int                @map("sort_key")
+  texts        LawProvisionText[]
+
+  @@unique([instrumentId, ref])
+  @@map("law_provisions")
+}
+
+/// The words of a provision while they were in force: from in_force_from (inclusive) to
+/// in_force_to (exclusive; null = still in force). Periods of one provision never overlap (trigger).
+/// Dates read from a consolidated version are only "as consolidated on" until a person confirms
+/// them against the commencement notification (status CONFIRMED).
+model LawProvisionText {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provisionId        String       @map("provision_id") @db.Uuid
+  provision          LawProvision @relation(fields: [provisionId], references: [id])
+  inForceFrom        DateTime     @map("in_force_from") @db.Date
+  inForceTo          DateTime?    @map("in_force_to") @db.Date
+  heading            String?
+  body               String
+  /// The provision stood omitted in this period (body then holds the omission note).
+  omitted            Boolean      @default(false)
+  /// ORIGINAL | CONSOLIDATION | AMENDMENT
+  basis              String
+  sourceDocumentId   String?      @map("source_document_id") @db.Uuid
+  sourceDocument     LawDocument? @relation("LawTextSource", fields: [sourceDocumentId], references: [id])
+  /// SHA-256 of the file the words were read from.
+  sourceSha256       String?      @map("source_sha256")
+  amendingDocumentId String?      @map("amending_document_id") @db.Uuid
+  amendingDocument   LawDocument? @relation("LawTextAmendedBy", fields: [amendingDocumentId], references: [id])
+  /// UNCONFIRMED | CONFIRMED
+  status             String       @default("UNCONFIRMED")
+  confirmedById      String?      @map("confirmed_by") @db.Uuid
+  confirmedAt        DateTime?    @map("confirmed_at") @db.Timestamptz(3)
+  note               String?
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([provisionId, inForceFrom])
+  @@map("law_provision_texts")
+}

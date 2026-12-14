@@ -685,9 +685,9 @@
    "kind": "FEATURE",
    "priority": "P2",
    "owner": "DEV",
-   "detail": "Owner decision 11 Dec 2026: weekly, Sunday night. Schedule inside the API (no person needed); read each forum from the newest page until orders already held (today a new-orders check reads page 1 only and can miss orders); then download the new PDFs, read text and tag them at the polite 5 s pace; write a short Monday note (new per forum, failures, IBBI or disk warnings). Start after the current NCLT backlog finishes. Register AGI-042.",
+   "detail": "Owner decision 11 Dec 2026: weekly, Sunday night. Schedule inside the API (no person needed); read each forum from the newest page until orders already held (today a new-orders check reads page 1 only and can miss orders); then download the new PDFs, read text and tag them at the polite 5 s pace; write a short Monday note (new per forum, failures, IBBI or disk warnings). Start after the current NCLT backlog finishes. Register AGI-042. Later step (added 14 Dec 2026, AGI-045): after the orders, read page 1 of each IBBI Legal Framework page (pnpm law:texts logic, about 6 requests) and download new entries; once a month re-download the latest consolidated versions to detect changed files (law_documents.changed_at); list new amendments, notifications and circulars in the Monday note. Design: docs/law-library/design.md.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "pm-caselaw-highlight",
@@ -771,14 +771,14 @@
    "key": "pm-law-texts",
    "title": "Download the IBC, MCA rules, IBBI regulations, notifications and circulars, with amendment history (law as on any date)",
    "milestone": null,
-   "status": "BACKLOG",
+   "status": "WAITING_VENKAT",
    "area": "Case law",
    "kind": "FEATURE",
    "priority": "P2",
    "owner": "DEV",
-   "detail": "Owner decision 13 Dec 2026: start after the OCR run finishes. Official sources only (IBBI Legal Framework pages; India Code for the Act). Collect the Code as amended plus each Amendment Act and Ordinance; MCA rules incl. the Application to Adjudicating Authority Rules 2016 and forms; all IBBI regulations (current and amendment history); notifications (e.g. threshold Rs 1 crore from 24 Mar 2020) and circulars. Through the polite IBBI queue (5 s), stored in the library on the Seagate (backed up to Google Drive), each with date, source URL and SHA-256 so changes can be detected; structure so each section and regulation can be shown as it stood on a given date. Section 9 pilot first needs ss. 3, 4, 5, 8, 9, 10A, 65 and the AAA Rules. Weekly Sunday check (AGI-042) to look for new amendments too. Register AGI-045.",
+   "detail": "Owner decision 13 Dec 2026: start after the OCR run finishes. Official sources only (IBBI Legal Framework pages; India Code for the Act). Collect the Code as amended plus each Amendment Act and Ordinance; MCA rules incl. the Application to Adjudicating Authority Rules 2016 and forms; all IBBI regulations (current and amendment history); notifications (e.g. threshold Rs 1 crore from 24 Mar 2020) and circulars. Through the polite IBBI queue (5 s), stored in the library on the Seagate (backed up to Google Drive), each with date, source URL and SHA-256 so changes can be detected; structure so each section and regulation can be shown as it stood on a given date. Section 9 pilot first needs ss. 3, 4, 5, 8, 9, 10A, 65 and the AAA Rules. Weekly Sunday check (AGI-042) to look for new amendments too. Register AGI-045. 14 Dec 2026 (branch claude/law-texts-87b58a): downloader (pnpm law:texts), law_* tables (migration 20261214120000_law_library, not yet applied), parsing tests and a dry-run list (docs/law-library/) built; waiting for the owner to apply the migration and approve the first download run. Design: docs/law-library/design.md.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "li-pilot-s9",
