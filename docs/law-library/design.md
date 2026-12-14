@@ -150,8 +150,15 @@ The screen is at `/law` ("The law" in the top bar, for the staff of an insolvenc
   - The function checks that the two periods meet and that neither is confirmed.
   - The app role still cannot delete rows itself; protect.sql revokes DELETE as before.
 
+## India Code (owner's go-ahead, 14 December 2026): not reachable yet
+
+- **Fetcher.** `apps/api/src/law/india-code.ts` fetches only from indiacode.nic.in, one request at a time, 5 seconds apart. It lists the PDF files on an Act page and reads the "Last Update" date printed at the head of a consolidated PDF.
+- **Not run yet.** On 14 Dec 2026, indiacode.nic.in (45.127.74.253) refused every secure connection from this laptop. The refusal was TLS alert 112, "unrecognized name", which came before any page was sent. It happened with Node, curl, openssl (with and without the server name) and the built-in browser alike, so the fault is on the site's side or in the network route to it. Nothing was downloaded.
+- **What a web search shows.** The Code's page is handle 123456789/2154. The consolidated PDF listed there, `A2016-31.pdf`, is headed "Last Update 18-8-2021", only six days after IBBI's 12.08.2021 consolidation. If that is still the newest file, India Code will not show the IBC (Amendment) Act, 2026 either.
+- **Plan once the site answers.** Fetch the handle page, take the newest consolidated PDF, store it under `vault/law/indiacode/...` with its SHA-256, check its "Last Update" date, and add a later period to the pilot sections only where the words differ from IBBI's 2021 text.
+
 ## Questions for the owner
 
-1. **India Code.** Should the current consolidated Code be taken once from India Code, with the same 5-second pace? Without it, today's text is IBBI's 2021 consolidation plus the 2026 Amendment Act, read together by a person.
+1. **India Code.** Approved on 14 Dec 2026 but not reachable that day (see above). Retry later, or have the PDF saved by hand from a browser that can open the site.
 
 (The migration and the first download run were approved on 14 December 2026, the confirmation screen and the merge migration on the same day.)
