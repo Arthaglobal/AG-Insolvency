@@ -1398,6 +1398,7 @@ model CaseLaw {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   text        CaseLawText?
+  paragraphs  CaseLawParagraph[]
 
   @@unique([forum, orderDate, subject])
   @@index([forum, orderDate])
@@ -1899,4 +1900,111 @@ model LawProvisionText {
 
   @@unique([provisionId, inForceFrom])
   @@map("law_provision_texts")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Legal intelligence, Section 9 pilot (li-pilot-s9; docs/legal-intelligence-design.md, decisions
+// 6-9): orders split into paragraphs, each paragraph's role and issue points suggested by rules
+// (and later by AI), and confirmed or corrected by the reviewer. Nothing here is a statement of what
+// an order holds until reviewStatus is CONFIRMED or CORRECTED.
+// ---------------------------------------------------------------------------------------------
+
+/// One paragraph of an order, as the order numbers it ("12", "12.1"), or "head" (cause title),
+/// "tail" (signatures), "U3" (orders without numbering). Offsets point into case_law_texts.body.
+model CaseLawParagraph {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseLawId       String    @map("case_law_id") @db.Uuid
+  caseLaw         CaseLaw   @relation(fields: [caseLawId], references: [id])
+  /// Position in the order, from 0.
+  seq             Int
+  label           String
+  /// True when the label is the court's own paragraph number.
+  numbered        Boolean
+  startOffset     Int       @map("start_offset")
+  endOffset       Int       @map("end_offset")
+  pageFrom        Int?      @map("page_from")
+  pageTo          Int?      @map("page_to")
+  /// How the pages were found: recorded, pdf, pdf-anchored, breaks or none.
+  pageMethod      String    @map("page_method")
+  /// Readable text (page-number lines dropped, lines joined). Quotes are checked against the body.
+  text            String
+  /// The order's text was read by OCR: quotes and figures must be checked against the PDF.
+  machineRead     Boolean   @default(false) @map("machine_read")
+  splitterVersion String    @map("splitter_version")
+  /// SUGGESTED until the reviewer acts; then CONFIRMED (suggestion accepted) or CORRECTED.
+  reviewStatus    String    @default("SUGGESTED") @map("review_status")
+  /// The reviewer's answer (role from caselaw/s9/roles.ts; issue keys from caselaw/s9/issue-map.ts).
+  role            String?
+  issues          String[]  @default([])
+  reviewNote      String?   @map("review_note")
+  /// The reviewer chose it for the pilot's test set (decision 7; design step 3).
+  inTestSet       Boolean?  @map("in_test_set")
+  reviewedBy      String?   @map("reviewed_by")
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  suggestions     CaseLawParagraphSuggestion[]
+
+  @@unique([caseLawId, seq])
+  @@index([issues], type: Gin)
+  @@index([role])
+  @@map("case_law_paragraphs")
+}
+
+/// A suggested role and issue points for a paragraph, from the rules or from a model. Kept as a
+/// history: a new run adds rows, it never changes old ones.
+model CaseLawParagraphSuggestion {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paragraphId  String           @map("paragraph_id") @db.Uuid
+  paragraph    CaseLawParagraph @relation(fields: [paragraphId], references: [id], onDelete: Cascade)
+  /// RULES or AI.
+  source       String
+  role         String
+  confidence   String
+  reasons      String[]         @default([])
+  issues       String[]         @default([])
+  /// The words that suggested each issue ("limitation: article 137").
+  issueWords   String[]         @default([]) @map("issue_words")
+  /// Splitter / issue-map / prompt version that produced it.
+  version      String
+  /// AI only: the model that answered (as the API reported it), the effort asked for, the tokens used.
+  modelId      String?          @map("model_id")
+  effort       String?
+  inputTokens  Int?             @map("input_tokens")
+  outputTokens Int?             @map("output_tokens")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([paragraphId])
+  @@map("case_law_paragraph_suggestions")
+}
+
+/// Which model, at what effort, each AI route uses (model policy rule 3): a change of model is a
+/// logged configuration change, not a code release.
+model AiRouteSetting {
+  route     String   @id
+  modelId   String   @map("model_id")
+  effort    String
+  maxTokens Int      @map("max_tokens")
+  /// Off until the owner approves a paid run.
+  enabled   Boolean  @default(false)
+  note      String?
+  updatedBy String   @map("updated_by")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("ai_route_settings")
+}
+
+/// Every change to an AI route's settings, kept for good.
+model AiRouteSettingChange {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  route     String
+  modelId   String   @map("model_id")
+  effort    String
+  maxTokens Int      @map("max_tokens")
+  enabled   Boolean
+  reason    String
+  changedBy String   @map("changed_by")
+  changedAt DateTime @default(now()) @map("changed_at") @db.Timestamptz(3)
+
+  @@index([route, changedAt])
+  @@map("ai_route_setting_changes")
 }
