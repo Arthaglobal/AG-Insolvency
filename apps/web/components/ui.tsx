@@ -82,6 +82,7 @@ export function TopBar({ me }: { me?: Me | null }) {
             {me.organisations.length > 0 && <Link href="/petitions/new">Follow a petition</Link>}
             {me.organisations.some((o) => o.kind === 'LAW_FIRM') && <Link href="/firm">Clients</Link>}
             <Link href="/caselaw">Case law</Link>
+            {me.organisations.some((o) => o.kind === 'IP_PRACTICE') && <Link href="/law">The law</Link>}
             <span>{me.name}</span>
             <a href="/auth/logout">Sign out</a>
           </div>

@@ -129,9 +129,27 @@ The law becomes one more step of the weekly Sunday update, after the orders:
 - **Dates are consolidation dates.** For example, IBBI's consolidation dates s.10A from 05.06.2020, though it applies to defaults from 25.03.2020. So "s.10A as on 1 April 2020" returns nothing until a person confirms or corrects the start date.
 - **Some periods are differences between IBBI's own PDFs, not amendments.** Examples: "(1)" missing from s.4 in the 06.06.2018 consolidation, and a stray quoted line inside s.65 in the 12.08.2021 consolidation. Confirmation should merge or correct these.
 
+## Confirmation screen (built 14 December 2026)
+
+The screen is at `/law` ("The law" in the top bar, for the staff of an insolvency practice).
+
+- **What it shows.** Each law's provisions, and for each provision one card per period with:
+  - its dates and its source PDF (linked to IBBI), with the file's SHA-256;
+  - its words, with the changes from the period before highlighted (added words green, removed words red);
+  - the amendment footnotes, with their w.e.f. dates.
+- **As on a date.** A date picker marks the text in force on that date.
+- **What the practice's administrator can do** (every action goes to the audit trail):
+  - **Confirm words and dates**, or **Reopen** a confirmed period.
+  - **Correct the start date.** The period before then ends on the same day. A confirmed period, or one next to a confirmed period, cannot be moved.
+  - **Start on the w.e.f. date.** Takes the start date from an amendment footnote in one click.
+  - **Correct the words.** Only while the period is unconfirmed. A reason is required, and the earlier reading is kept in the audit trail.
+  - **Add a reviewer's note.** It is kept beside the PDF footnotes, for example "same words; the PDFs differ only in spacing".
+- **API.** `GET /api/law/instruments`, `GET /api/law/instruments/:key`, `GET /api/law/as-on?instrument=&ref=&date=`, and `POST /api/law/texts/:id/confirm|start|words|note`.
+- **Not possible yet: merging two periods.** Where two periods have the same words, confirm both with a note. A real merge needs the API to delete a period row, which the database does not allow today, and changing that is a migration for the owner to approve.
+
 ## Questions for the owner
 
 1. **India Code.** Should the current consolidated Code be taken once from India Code, with the same 5-second pace? Without it, today's text is IBBI's 2021 consolidation plus the 2026 Amendment Act, read together by a person.
-2. **Confirming the texts.** Who confirms the pilot texts, and how? A small confirmation screen could show each period's words, its footnotes and its in-force dates, with buttons to confirm, correct a date, or merge with the previous period. It is not built yet.
+2. **Merging periods.** Should the API be allowed to merge two unconfirmed periods with the same words? This needs a small migration that allows deleting an unconfirmed period.
 
-(The migration and the first download run were approved on 14 December 2026.)
+(The migration and the first download run were approved on 14 December 2026, and the confirmation screen on the same day.)

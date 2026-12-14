@@ -399,3 +399,42 @@ export function planAction(entry: ListingEntry, held: { sha256: string | null; a
   if (held.sha256) return 'HELD';
   return held.attempts >= maxAttempts ? 'GAVE_UP' : 'DOWNLOAD';
 }
+
+// ---------------------------------------------------------------------------------------------
+// Confirming texts (the confirmation screen)
+// ---------------------------------------------------------------------------------------------
+
+export interface PeriodRow { id: string; inForceFrom: string; inForceTo: string | null; status: string }
+
+/**
+ * Moving the start of one period also moves the end of the period before it, so the periods still
+ * meet without a gap or an overlap. Returns the updates in an order the database accepts (the
+ * shrinking one first), or the reason it cannot be done. A confirmed period is never moved: reopen
+ * it first.
+ */
+export function planStartChange(periods: PeriodRow[], id: string, newFrom: string): { ok: true; updates: { id: string; inForceFrom?: string; inForceTo?: string }[] } | { ok: false; reason: string } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(newFrom) || Number.isNaN(Date.parse(newFrom))) return { ok: false, reason: 'Give the date as YYYY-MM-DD.' };
+  const sorted = [...periods].sort((a, b) => a.inForceFrom.localeCompare(b.inForceFrom));
+  const i = sorted.findIndex((p) => p.id === id);
+  if (i < 0) return { ok: false, reason: 'No such period for this provision.' };
+  const cur = sorted[i];
+  const prev = i > 0 ? sorted[i - 1] : null;
+  if (newFrom === cur.inForceFrom) return { ok: true, updates: [] };
+  if (cur.status === 'CONFIRMED' || prev?.status === 'CONFIRMED') return { ok: false, reason: 'A confirmed period cannot be moved. Reopen it (and the one before it) first.' };
+  if (cur.inForceTo !== null && newFrom >= cur.inForceTo) return { ok: false, reason: `The period must start before it ends (${cur.inForceTo}).` };
+  if (prev && newFrom <= prev.inForceFrom) return { ok: false, reason: `The period must start after the one before it starts (${prev.inForceFrom}).` };
+  if (!prev) return { ok: true, updates: [{ id, inForceFrom: newFrom }] };
+  return newFrom < cur.inForceFrom
+    ? { ok: true, updates: [{ id: prev.id, inForceTo: newFrom }, { id, inForceFrom: newFrom }] }
+    : { ok: true, updates: [{ id, inForceFrom: newFrom }, { id: prev.id, inForceTo: newFrom }] };
+}
+
+/** "w.e.f. 04 - 04 - 2021" and "w.r.e.f. 23-11-2017" dates in footnotes, as ISO dates: evidence for the in-force date. */
+export function wefDates(footnotes: string): string[] {
+  const out: string[] = [];
+  for (const m of footnotes.matchAll(/w\s*\.?\s*(?:r\s*\.?\s*)?e\s*\.?\s*f\s*\.?\s*[:,]?\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{4})/gi)) {
+    const d = parseDmy(`${m[1]}-${m[2]}-${m[3]}`);
+    if (d && !out.includes(d)) out.push(d);
+  }
+  return out.sort();
+}

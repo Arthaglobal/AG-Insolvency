@@ -20,6 +20,7 @@ import { CasesModule } from './cases/cases';
 import { CocModule } from './coc/voting';
 import { DocumentsModule } from './documents/documents';
 import { IbbiModule } from './ibbi/ibbi';
+import { LawModule } from './law/law';
 import { PrismaModule } from './prisma/prisma.service';
 
 @Controller('health')
@@ -35,7 +36,7 @@ class HealthController {
  * Next: M3 minutes, actions and hearing follow-up — see docs/reuse-map.md.
  */
 @Module({
-  imports: [PrismaModule, AuthModule, MailModule, CasesModule, AccessModule, TeamModule, LifecycleModule, AccountsModule, ProcessModule, CorporateModule, OperationsModule, CaseLawModule, PetitionsModule, DirectorModule, ApplicantModule, ProjectModule, CalendarModule, DocumentsModule, IbbiModule, AuditModule, CocModule],
+  imports: [PrismaModule, AuthModule, MailModule, CasesModule, AccessModule, TeamModule, LifecycleModule, AccountsModule, ProcessModule, CorporateModule, OperationsModule, CaseLawModule, PetitionsModule, DirectorModule, ApplicantModule, ProjectModule, CalendarModule, DocumentsModule, IbbiModule, AuditModule, CocModule, LawModule],
   controllers: [HealthController, MeController],
 })
 export class AppModule {}

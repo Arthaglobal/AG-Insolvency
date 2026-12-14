@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   classifyEntry, isPilot, LAW_PAGES, lawStorageKey, overlaps, parseDmy, parseLawListing, parseListedDate, periodsFromConsolidations, planAction,
-  provisionRefsIn, provisionSortKey, splitForms, splitProvisions, textAsOn, wordsKey,
+  planStartChange, provisionRefsIn, provisionSortKey, splitForms, splitProvisions, textAsOn, wefDates, wordsKey,
 } from './law-rules';
 
 const page = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
@@ -257,5 +257,31 @@ describe('the law as on a date', () => {
   it('ends a period when the provision disappears (omitted)', () => {
     const p = periodsFromConsolidations([{ upto: '2020-01-01', provision: s4('a') }, { upto: '2021-01-01', provision: null }]);
     expect(p).toEqual([{ from: '2020-01-01', to: '2021-01-01', heading: 'Application of this Part', body: 'a', sourceUpto: '2020-01-01', footnotes: [] }]);
+  });
+});
+
+describe('confirming texts', () => {
+  const periods = [
+    { id: 'a', inForceFrom: '2018-06-06', inForceTo: '2020-06-05', status: 'UNCONFIRMED' },
+    { id: 'b', inForceFrom: '2020-06-05', inForceTo: '2021-04-04', status: 'UNCONFIRMED' },
+    { id: 'c', inForceFrom: '2021-04-04', inForceTo: null, status: 'UNCONFIRMED' },
+  ];
+  it('moves a start earlier: the previous period is shortened first', () => {
+    expect(planStartChange(periods, 'b', '2020-03-25')).toEqual({ ok: true, updates: [{ id: 'a', inForceTo: '2020-03-25' }, { id: 'b', inForceFrom: '2020-03-25' }] });
+  });
+  it('moves a start later: this period is shortened first', () => {
+    expect(planStartChange(periods, 'c', '2021-08-12')).toEqual({ ok: true, updates: [{ id: 'c', inForceFrom: '2021-08-12' }, { id: 'b', inForceTo: '2021-08-12' }] });
+  });
+  it('moves the first period alone', () => {
+    expect(planStartChange(periods, 'a', '2016-12-01')).toEqual({ ok: true, updates: [{ id: 'a', inForceFrom: '2016-12-01' }] });
+  });
+  it('refuses a start outside its neighbours, a bad date, or a confirmed period', () => {
+    expect(planStartChange(periods, 'b', '2021-04-04').ok).toBe(false);
+    expect(planStartChange(periods, 'b', '2018-06-06').ok).toBe(false);
+    expect(planStartChange(periods, 'b', '25-03-2020').ok).toBe(false);
+    expect(planStartChange(periods.map((p) => (p.id === 'a' ? { ...p, status: 'CONFIRMED' } : p)), 'b', '2020-03-25')).toMatchObject({ ok: false, reason: /confirmed/ });
+  });
+  it('reads w.e.f. dates from footnotes', () => {
+    expect(wefDates('1 Ins. by Act N o . 26 of 2021, sec.2 (w.e.f. 04 - 04 - 2021). | 2 Subs. by Act No. 8 of 2018 (w.r.e.f. 23 - 11 - 2017). | (w.e .f.   6 - 6 - 2018 ).')).toEqual(['2017-11-23', '2018-06-06', '2021-04-04']);
   });
 });
