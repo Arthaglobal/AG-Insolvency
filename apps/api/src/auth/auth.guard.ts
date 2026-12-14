@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { APPOINTED, CAPACITY_LABEL, Capacity, chooseAssignment, inForce } from '../access/capacities';
 import { appointedRights, Duty, Rights, teamRights } from '../access/rights';
+import { switchActive } from '../config/machine';
 import { PrismaService } from '../prisma/prisma.service';
 import { CaseActor } from './actor';
 import { cognitoVerifierFromEnv, TOKEN_VERIFIER, TokenVerifier } from './token-verifier';
@@ -15,9 +16,9 @@ export const ACCESS_COOKIE = 'agi_access';
 /** Header naming the capacity (or assignment id) a request acts under, for people with several on a case. */
 export const ACTING_AS_HEADER = 'x-acting-as';
 
-/** Header sign-in (x-user-email) works only in local development, never in a production build. */
+/** Header sign-in (x-user-email) works only on a machine marked AGI_MACHINE=development, never in a production build. */
 export function devHeaderAllowed() {
-  return process.env.DEV_AUTH === 'true' && process.env.NODE_ENV !== 'production';
+  return switchActive('DEV_AUTH');
 }
 
 function readCookie(header: string | undefined, name: string): string | undefined {

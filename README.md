@@ -95,6 +95,7 @@ pnpm build
 
 ## Things to know
 
+- **Test switches and `AGI_MACHINE`.** Three settings exist only to try the product out: `DEV_AUTH=true` (one-click test sign-in), `COC_SYNTHETIC_RULES=on` (made-up CoC rules) and `COC_ALLOW_TEST_CONFIRM=on` (confirming outcomes under them). They work only on a machine marked `AGI_MACHINE=development` (in `apps/api/.env`, and in `apps/web/.env.local` for the sign-in buttons). If any of them is on and the machine is not so marked, the API refuses to start and says which switch to turn off. On any machine that holds, or may hold, a real case, set `AGI_MACHINE=live` and turn all three off. `NODE_ENV=production` also turns them off, whatever the marker says. Code: `apps/api/src/config/machine.ts`.
 - **Test data only.** The seed creates made-up companies, people and dockets. Do not put live case documents into a development database, a prompt or a log.
 - **IBBI.** Look-ups are on demand, one case at a time, never bulk. IBBI's website policy page has no reuse terms under its copyright heading; IBBI says it does not authenticate the orders it lists. Set `IBBI_FETCH=off` to stop all requests. If IBBI changes its page layout, run `pnpm ibbi:probe <CIN>` to save a live page and adjust `src/ibbi/ibbi-rules.ts`.
 - **Invitation emails** are not sent yet: the invitation link is shown once to the person who created it.
