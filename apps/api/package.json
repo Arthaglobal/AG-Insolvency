@@ -15,7 +15,9 @@
     "test": "vitest run src",
     "ibbi:probe": "tsx scripts/ibbi-probe.ts",
     "caselaw:ocr": "tsx scripts/caselaw-ocr.ts",
-    "law:texts": "tsx scripts/law-texts.ts"
+    "law:texts": "tsx scripts/law-texts.ts",
+    "test:acceptance": "nest build && vitest run --config vitest.acceptance.config.ts",
+    "test:acceptance:prepare": "tsx test/acceptance/setup/prepare-db.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
