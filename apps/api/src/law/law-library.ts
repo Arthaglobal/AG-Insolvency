@@ -153,18 +153,27 @@ export class LawLibrary {
     const docs = await this.prisma.lawDocument.findMany({ where: { instrumentId: inst.id, storageKey: { not: null }, language: 'en' }, orderBy: { listedOn: 'asc' } });
     const versions = docs.filter((d) => d.docKind === 'CONSOLIDATED' || d.docKind === 'PRINCIPAL').map((d) => ({ doc: d, upto: iso(d.asAmendedUpto ?? d.listedOn) }));
     if (!versions.length) throw new Error(`No principal or consolidated version of ${instrumentKey} is held.`);
-    const split = new Map<string, Map<string, SplitProvision>>();
+    const read: { v: (typeof versions)[number]; parts: SplitProvision[] }[] = [];
     for (const v of versions) {
       const text = await pdfText(await this.storage.readVault(v.doc.storageKey!));
       const parts = [...splitProvisions(text), ...splitForms(text)];
-      split.set(v.upto, new Map(parts.map((p) => [p.ref, p])));
+      read.push({ v, parts });
       log(`${v.upto} ${v.doc.title.slice(0, 80)}: ${parts.length} provisions read`);
     }
+    // A version whose layout could not be read (the 2016 Gazette prints headings in the margin)
+    // yields far fewer provisions than the others: it is left out rather than read wrongly.
+    const most = Math.max(...read.map((r) => r.parts.length));
+    const unread = read.filter((r) => r.parts.length < most / 2);
+    const usable = read.filter((r) => r.parts.length >= most / 2);
+    for (const r of unread) log(`Left out ${r.v.doc.title} (${r.v.upto}): only ${r.parts.length} provisions could be read from its layout.`);
+    versions.splice(0, versions.length, ...usable.map((r) => r.v));
+    const split = new Map(usable.map((r) => [r.v.upto, new Map(r.parts.map((p) => [p.ref, p]))]));
     const latest = versions[versions.length - 1].upto;
     const later = docs.filter((d) => ['AMENDMENT', 'ORDINANCE'].includes(d.docKind) && iso(d.listedOn) > latest);
     const note = later.length ? `IBBI's latest consolidation of this instrument is up to ${latest}. Later amendments are not reflected here: ${later.map((d) => `${d.title} (${iso(d.listedOn)})`).join('; ')}. Check them before relying on this text.` : null;
     const wanted = refs === 'ALL' ? [...new Set([...split.values()].flatMap((m) => [...m.keys()]))] : refs;
-    const out = { provisions: 0, texts: 0, skipped: [] as string[], note };
+    const out = { provisions: 0, texts: 0, skipped: unread.map((r) => `version ${r.v.upto} (layout not readable)`), note };
+    const earliest = versions[0].upto;
     for (const ref of wanted) {
       const periods = periodsFromConsolidations(versions.map((v) => ({ upto: v.upto, provision: split.get(v.upto)?.get(ref) ?? null })));
       if (!periods.length) { out.skipped.push(`${ref} (not found in any version)`); continue; }
@@ -183,7 +192,11 @@ export class LawLibrary {
           data: {
             provisionId: prov.id, inForceFrom: day(p.from), inForceTo: p.to ? day(p.to) : null, heading: p.heading, body: p.body,
             basis: src.docKind === 'PRINCIPAL' ? 'ORIGINAL' : 'CONSOLIDATION', sourceDocumentId: src.id, sourceSha256: src.sha256,
-            note: p.to === null ? note : null,
+            note: [
+              p.footnotes.length ? `Amendment footnotes in this version: ${p.footnotes.join(' | ')}` : null,
+              p.from === earliest && unread.length ? `Earliest version read is ${earliest}; the text before it is not recorded here.` : null,
+              p.to === null ? note : null,
+            ].filter(Boolean).join('\n') || null,
           },
         });
         out.texts++;

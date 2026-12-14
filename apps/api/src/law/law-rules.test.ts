@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   classifyEntry, isPilot, LAW_PAGES, lawStorageKey, overlaps, parseDmy, parseLawListing, parseListedDate, periodsFromConsolidations, planAction,
-  provisionRefsIn, provisionSortKey, splitForms, splitProvisions, textAsOn,
+  provisionRefsIn, provisionSortKey, splitForms, splitProvisions, textAsOn, wordsKey,
 } from './law-rules';
 
 const page = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
@@ -167,8 +167,71 @@ describe('splitProvisions', () => {
   it('splits forms in a schedule', () => {
     const f = splitForms('SCHEDULE\nFORM 5\n(See sub-rule (1) of rule 6)\nAPPLICATION BY OPERATIONAL CREDITOR\nPart I\nFORM 6\n(See rule 7)\nAPPLICATION BY CORPORATE APPLICANT');
     expect(f.map((x) => x.ref)).toEqual(['Form 5', 'Form 6']);
-    expect(f[0].heading).toBe('See sub-rule (1) of rule 6');
+    expect(f[0].heading).toBe('APPLICATION BY OPERATIONAL CREDITOR');
     expect(f[0].body).toMatch(/OPERATIONAL CREDITOR/);
+  });
+});
+
+// As pdf.js reads IBBI's consolidated Code (Upto 12.08.2021): headings end with a full stop and a
+// dash or a line break, a heading may wrap, inserted sections carry a footnote mark, and the
+// amendment footnotes and page numbers sit in the middle of the text.
+const IBBI_LAYOUT = `
+4.   Application of this Part.   –
+(1)   This   Part shall apply to matters relating to the insolvency and liquidation of corporate
+debtors where the minimum amount of the default is one lakh rupees:
+1 [Provided further that the Central Government may, by notification, specify such amount.]
+1   Ins. by   Act   N o .   26   of   2021,   sec.2   (w.e.f. 04 - 04 - 2021).
+8.   In solvency resolution by operational   creditor .   -
+(1)   An operational creditor may, on the occurrence of a default, deliver a demand notice
+9. Application for initiation of corporate insolvency resolution process by operational
+creditor.   –
+(1)   After the expiry of the period of ten days from the date of delivery of the no tice or
+(b)   there has been   1 [ p ayment ]   of the unpaid operational debt;
+2   Subs. by Act No. 26 of 2018, sec. 6 (a) (ii), for the words   “ such other information or as may be specified”
+(w.e .f.   6 - 6 - 2018 ).
+
+18
+(c)   the creditor has not delivered the invoice;
+13. Declaration of moratorium and public   announcement.   -
+16.
+3 [ 10A . Suspension of   initiation   of corporate insolvency resolution process.
+Not withstanding anything contained in sections 7, 9   and   10, no application shall be filed
+14.   Moratorium.   -
+(1) Subject to provisions of sub-sections (2) and (3)
+THE FIRST SCHEDULE
+(See section 245)
+`;
+
+describe('splitProvisions on the IBBI layout', () => {
+  const p = splitProvisions(IBBI_LAYOUT);
+  it('finds the sections, joins a wrapped heading and drops a stray number', () => {
+    expect(p.map((x) => x.ref)).toEqual(['4', '8', '9', '13', '14']);
+    expect(p[1].heading).toBe('In solvency resolution by operational creditor');
+    expect(p[2].heading).toBe('Application for initiation of corporate insolvency resolution process by operational creditor');
+    expect(p[2].body).toMatch(/^\(1\) +After the expiry/);
+  });
+  it('sets the footnotes and page numbers apart from the words', () => {
+    expect(p[0].footnotes).toEqual(['1 Ins. by Act N o . 26 of 2021, sec.2 (w.e.f. 04 - 04 - 2021).']);
+    expect(p[0].body).not.toMatch(/Ins\. by/);
+    expect(p[2].footnotes).toEqual(['2 Subs. by Act No. 26 of 2018, sec. 6 (a) (ii), for the words “ such other information or as may be specified” (w.e .f. 6 - 6 - 2018 ).']);
+    expect(p[2].body).not.toMatch(/\n18\n/);
+    expect(p[2].body).toMatch(/has not delivered the invoice/);
+  });
+  it('ends the last section at a schedule', () => {
+    expect(p[4].body).not.toMatch(/SCHEDULE/);
+  });
+  it('treats differently spaced words and renumbered footnote marks as the same words', () => {
+    expect(wordsKey('the no tice  3 [ p ayment ]')).toBe(wordsKey('the notice 1 [payment]'));
+  });
+  it('reads an inserted section when it is numbered in order', () => {
+    const q = splitProvisions('10. Initiation by corporate applicant.   -\n(1) Where\n3 [ 10A . Suspension of initiation of corporate insolvency resolution process.\nNotwithstanding anything\n11. Persons not entitled to make application.   -\nThe following');
+    expect(q.map((x) => x.ref)).toEqual(['10', '10A', '11']);
+    expect(q[1].body).toBe('Notwithstanding anything');
+  });
+  it('reads forms written "Form 1" or "FORM 2" and names them by their capital-letter title', () => {
+    const f = splitForms('Form 1\n(See sub-rule (1) of rule 4)\nAPPLICATION BY FINANCIAL CREDITOR\nx\nForm 2 of the Rules\nFORM 2\n(See rule 9)\nWRITTEN COMMUNICATION BY PROPOSED IRP\nSCHEDULE\nfees');
+    expect(f.map((x) => [x.ref, x.heading])).toEqual([['Form 1', 'APPLICATION BY FINANCIAL CREDITOR'], ['Form 2', 'WRITTEN COMMUNICATION BY PROPOSED IRP']]);
+    expect(f[1].body).not.toMatch(/fees/);
   });
 });
 
@@ -193,6 +256,6 @@ describe('the law as on a date', () => {
   });
   it('ends a period when the provision disappears (omitted)', () => {
     const p = periodsFromConsolidations([{ upto: '2020-01-01', provision: s4('a') }, { upto: '2021-01-01', provision: null }]);
-    expect(p).toEqual([{ from: '2020-01-01', to: '2021-01-01', heading: 'Application of this Part', body: 'a', sourceUpto: '2020-01-01' }]);
+    expect(p).toEqual([{ from: '2020-01-01', to: '2021-01-01', heading: 'Application of this Part', body: 'a', sourceUpto: '2020-01-01', footnotes: [] }]);
   });
 });

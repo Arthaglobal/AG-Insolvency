@@ -238,41 +238,122 @@ export function provisionSortKey(ref: string): number {
   return Number(m[1]) * 1000 + extra;
 }
 
-export interface SplitProvision { ref: string; heading: string; body: string }
+export interface SplitProvision { ref: string; heading: string; body: string; footnotes?: string[] }
+
+const FOOTNOTE = /^\s*\d{1,2}\s+(Subs|Ins|Omitted|Omit|Added|Inserted|Substituted|Re-?numbered|The\s+words|Vide|Words|Clause|Sub-?section|Section|Proviso|Explanation|Rule|Regulation|Corrected)\b/i;
+const PAGE_NO = /^\s*\d{1,3}\s*$/;
+const CLAUSE = /^\s*\(\s*[0-9a-zA-Z]{1,5}\s*\)/;
+
+/**
+ * Takes the page furniture out of a provision's text: page numbers, and the amendment footnotes
+ * ("1 Subs. by Act No. 26 of 2018, sec. 6 ... (w.e.f. 6-6-2018).") that the PDF prints at the foot
+ * of each page. The footnotes are kept apart: their "w.e.f." dates help a person confirm when
+ * words came into force.
+ */
+export function separateFootnotes(raw: string): { body: string; footnotes: string[] } {
+  const lines = raw.split('\n');
+  const keep: string[] = [];
+  const footnotes: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (PAGE_NO.test(l)) continue;
+    if (!FOOTNOTE.test(l)) { keep.push(l); continue; }
+    let acc = l.trim();
+    let n = 0;
+    while (n < 4 && i + 1 < lines.length && !/\)\s*\.?\s*$/.test(acc) && !FOOTNOTE.test(lines[i + 1]) && !PAGE_NO.test(lines[i + 1]) && !CLAUSE.test(lines[i + 1]) && !/^\s*(?:\d{1,2}\s*\[\s*)?\d{1,3}[A-Z]{0,2}\s*\.\s+[A-Z]/.test(lines[i + 1])) {
+      acc += ' ' + lines[++i].trim(); n++;
+    }
+    footnotes.push(acc.replace(/\s+/g, ' '));
+  }
+  return { body: keep.join('\n').replace(/\n{3,}/g, '\n\n').trim(), footnotes };
+}
+
+/** A line that starts a form or a schedule: the numbered provisions end there. */
+const PART_BREAK = /^[ \t]*(?:FORM[ \t]+(?:No\.?[ \t]*)?\d{1,2}[A-Z]?|(?:THE[ \t]+)?(?:(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH|NINTH|TENTH|ELEVENTH)[ \t]+)?SCHEDULE)[ \t]*$/gim;
+function nextBreak(text: string, from: number): number {
+  PART_BREAK.lastIndex = from;
+  const m = PART_BREAK.exec(text);
+  return m ? m.index : text.length;
+}
+
+const START = /^[ \t]*(?:\d{1,2}\s*\[\s*)?(\d{1,3}[A-Z]{0,2})\s*\.[ \t]+(?:\d{1,2}\s*\[\s*)?([A-Z].*)$/;
+const HEAD_END = /^(.{2,250}?)\s*\.\s*\]?\s*(?:[–—-]+\s*(.*))?$/;
 
 /**
  * Splits the text of an Act, rules or regulations into numbered provisions. A provision starts at a
- * line such as "9. Application for initiation ... by operational creditor.—(1) After ..." (an
- * inserted one may carry a footnote mark: "1[10A. Suspension of ...—"). Numbers must rise, so the
- * footnotes at the foot of a page ("1. Subs. by Act 26 of 2018 ...") are not taken for sections.
- * The text is a machine reading of the PDF: it is stored UNCONFIRMED until a person checks it.
+ * line "9. Application for initiation ... by operational" whose heading ends, on that line or the
+ * next, with a full stop and an optional dash ("creditor. –"); India Code's "4. Application of this
+ * Part.—(1) This Part ..." on one line works too, and so does an inserted one with its footnote mark
+ * ("3 [ 10A . Suspension of ..."). Numbers must rise (with no jump of more than 60), so schedules
+ * and stray numbered lines are not taken for sections; amendment footnotes are set apart
+ * (separateFootnotes). The text is a machine reading of the PDF: stored UNCONFIRMED until a person
+ * checks it.
  */
 export function splitProvisions(text: string): SplitProvision[] {
-  const re = /^[ \t]*(?:\d{1,2}\s*\[\s*)?(\d{1,3}[A-Z]{0,2})\.\s*(?:\d{1,2}\s*\[\s*)?([A-Z][^\n—–]{2,250}?)\s*\.?\]?\s*[—–]+/gm;
+  const lines = text.split('\n');
+  const offsets: number[] = [];
+  let pos = 0;
+  for (const l of lines) { offsets.push(pos); pos += l.length + 1; }
   const starts: { ref: string; heading: string; at: number; bodyAt: number }[] = [];
   let last = -1;
-  for (const m of text.matchAll(re)) {
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(START);
+    if (!m || FOOTNOTE.test(lines[i])) continue;
     const key = provisionSortKey(m[1]);
     if (key <= last || (last >= 0 && key - last > 60_000)) continue;
+    let head = m[2].trim();
+    let h = head.match(HEAD_END);
+    let used = 1;
+    if ((!h || head.length < 3) && i + 1 < lines.length && !CLAUSE.test(lines[i + 1])) {
+      head = `${head} ${lines[i + 1].trim()}`;
+      h = head.match(HEAD_END);
+      used = 2;
+    }
+    if (!h) continue;
+    const heading = h[1].replace(/\s+/g, ' ').replace(/[\s.]+$/, '').trim();
+    if (heading.length < 3) continue;
     last = key;
-    starts.push({ ref: m[1], heading: m[2].replace(/\s+/g, ' ').replace(/\.$/, '').trim(), at: m.index!, bodyAt: m.index! + m[0].length });
+    const restOnLine = h[2]?.trim() ?? '';
+    const bodyAt = restOnLine ? offsets[i + used - 1] + lines[i + used - 1].lastIndexOf(restOnLine) : (offsets[i + used] ?? text.length);
+    starts.push({ ref: m[1], heading, at: offsets[i], bodyAt });
   }
-  return starts.map((s, i) => ({ ref: s.ref, heading: s.heading, body: text.slice(s.bodyAt, i + 1 < starts.length ? starts[i + 1].at : undefined).trim() }));
-}
-
-/** Forms in a schedule: a line reading "FORM 5" (or "FORM No. 5") starts each one. */
-export function splitForms(text: string): SplitProvision[] {
-  const starts = [...text.matchAll(/^[ \t]*FORM\s+(?:No\.?\s*)?(\d{1,2}[A-Z]?)\s*$/gm)];
-  return starts.map((m, i) => {
-    const body = text.slice(m.index! + m[0].length, i + 1 < starts.length ? starts[i + 1].index : undefined).trim();
-    const heading = body.split('\n').map((l) => l.trim()).find((l) => l.length > 3)?.replace(/^\(|\)$/g, '') ?? '';
-    return { ref: `Form ${m[1]}`, heading, body };
+  return starts.map((s, i) => {
+    const end = Math.min(i + 1 < starts.length ? starts[i + 1].at : text.length, nextBreak(text, s.bodyAt));
+    const { body, footnotes } = separateFootnotes(text.slice(s.bodyAt, end));
+    return { ref: s.ref, heading: s.heading, body, footnotes };
   });
 }
 
-const sameWords = (a: string, b: string) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+/** Forms: a line reading "FORM 5", "Form 5" or "FORM No. 5" starts each one; a SCHEDULE line ends the last. */
+export function splitForms(text: string): SplitProvision[] {
+  const starts: RegExpMatchArray[] = [];
+  let last = -1;
+  for (const m of text.matchAll(/^[ \t]*FORM[ \t]+(?:No\.?[ \t]*)?(\d{1,2})([A-Z]?)[ \t]*$/gim)) {
+    const key = Number(m[1]) * 100 + (m[2] ? m[2].toUpperCase().charCodeAt(0) - 64 : 0);
+    if (key <= last) continue;
+    last = key;
+    starts.push(m);
+  }
+  return starts.map((m, i) => {
+    const bodyAt = m.index! + m[0].length;
+    const end = i + 1 < starts.length ? starts[i + 1].index! : (() => { const s = /^[ \t]*(?:THE[ \t]+)?SCHEDULE[ \t]*$/gim; s.lastIndex = bodyAt; return s.exec(text)?.index ?? text.length; })();
+    const body = text.slice(bodyAt, end).trim();
+    // The form's name is its first line in capitals ("FORM OF DEMAND NOTICE ..."), else its first line.
+    const first = body.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l.length > 3).slice(0, 6);
+    const caps = first.find((l) => l.length > 10 && !/^\(?see\b/i.test(l) && l === l.toUpperCase());
+    const heading = (caps ?? first[0] ?? '').replace(/^\d{1,2}\s*\[\s*/, '').replace(/^\(|\)$/g, '');
+    return { ref: `Form ${m[1]}${m[2].toUpperCase()}`, heading, body };
+  });
+}
 
-export interface Period { from: string; to: string | null; heading: string; body: string; sourceUpto: string }
+/**
+ * Same words, ignoring how the PDF spaced them ("In solvency", "corporat e") and the footnote
+ * numbers, which are renumbered from one consolidation to the next ("3 [ payment ]").
+ */
+export const wordsKey = (s: string) => s.replace(/\d{1,2}\s*\[/g, '[').replace(/\s+/g, '').toLowerCase();
+const sameWords = (a: string, b: string) => wordsKey(a) === wordsKey(b);
+
+export interface Period { from: string; to: string | null; heading: string; body: string; sourceUpto: string; footnotes: string[] }
 
 /**
  * Builds the periods of one provision from successive consolidated versions ("upto" dates, any
@@ -289,7 +370,7 @@ export function periodsFromConsolidations(versions: { upto: string; provision: S
     if (!v.provision) { if (cur && cur.to === null) cur.to = v.upto; continue; }
     if (cur && cur.to === null && sameWords(cur.body, v.provision.body)) continue;
     if (cur && cur.to === null) cur.to = v.upto;
-    out.push({ from: v.upto, to: null, heading: v.provision.heading, body: v.provision.body, sourceUpto: v.upto });
+    out.push({ from: v.upto, to: null, heading: v.provision.heading, body: v.provision.body, sourceUpto: v.upto, footnotes: v.provision.footnotes ?? [] });
   }
   return out;
 }
