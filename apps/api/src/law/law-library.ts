@@ -5,7 +5,7 @@
 import { PrismaClient } from '@prisma/client';
 import { DocumentStorage, sha256Hex } from '../documents/storage';
 import { LIBRARY_PDF_MAX } from '../ibbi/ibbi';
-import { AmendingAct, applySteps, wordsNotInAct } from './law-amend';
+import { AmendingAct, draftAmendment } from './law-amend';
 import {
   Classified, classifyEntry, instrumentKeyFor, isPilot, KNOWN_INSTRUMENTS, LAW_PAGES, LAW_SECTIONS, LawSection, lawStorageKey, ListingEntry,
   parseLawListing, periodsFromConsolidations, planAction, PILOT_PROVISIONS, provisionSortKey, splitForms, splitProvisions, SplitProvision,
@@ -34,6 +34,35 @@ export async function pdfText(body: Buffer): Promise<string> {
       parts.push(tc.items.map((it) => (it.str ?? '') + (it.hasEOL ? '\n' : ' ')).join(''));
     }
     return parts.join('\n\n');
+  } finally {
+    await doc.destroy().catch(() => undefined);
+  }
+}
+
+/**
+ * The body text of a Gazette Act, without the marginal notes (their own column at the left or right
+ * edge) and the running page header: what the amending Act says, line by line, for quoting.
+ */
+export async function gazetteBodyText(body: Buffer): Promise<string> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const lib = require('pdfjs-dist/legacy/build/pdf.js') as { getDocument(src: object): { promise: Promise<{ numPages: number; getPage(n: number): Promise<{ getViewport(o: { scale: number }): { width: number; height: number }; getTextContent(): Promise<{ items: { str?: string; transform?: number[] }[] }> }>; destroy(): Promise<void> }> } };
+  const doc = await lib.getDocument({ data: new Uint8Array(body), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false, verbosity: 0 }).promise;
+  try {
+    const out: string[] = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      const { width, height } = page.getViewport({ scale: 1 });
+      const lines = new Map<number, { x: number; s: string }[]>();
+      for (const it of (await page.getTextContent()).items) {
+        const [, , , , x, y] = it.transform ?? [];
+        if (!it.str || x === undefined || y === undefined) continue;
+        if (x < width * 0.17 || x > width * 0.82 || y > height * 0.93) continue; // margin notes, header
+        const key = Math.round(y / 3);
+        lines.set(key, [...(lines.get(key) ?? []), { x, s: it.str }]);
+      }
+      for (const k of [...lines.keys()].sort((a, b) => b - a)) out.push(lines.get(k)!.sort((a, b) => a.x - b.x).map((p) => p.s).join(' ').replace(/\s+/g, ' ').trim());
+    }
+    return out.filter(Boolean).join('\n');
   } finally {
     await doc.destroy().catch(() => undefined);
   }
@@ -219,42 +248,52 @@ export class LawLibrary {
     const inst = await this.prisma.lawInstrument.findUniqueOrThrow({ where: { key: instrumentKey } });
     const doc = await this.prisma.lawDocument.findFirst({ where: { title: act.title, language: 'en', storageKey: { not: null } } });
     if (!doc) throw new Error(`${act.title} is not held in the law library.`);
-    const actText = await pdfText(await this.storage.readVault(doc.storageKey!));
+    // The Act's body text without its marginal notes and page headers, so that quotes run cleanly.
+    const actText = await gazetteBodyText(await this.storage.readVault(doc.storageKey!));
     const out = { applied: [] as string[], noted: [] as string[], refused: [] as string[] };
     for (const p of act.provisions) {
       const prov = await this.prisma.lawProvision.findUnique({ where: { instrumentId_ref: { instrumentId: inst.id, ref: p.ref } } });
-      const open = prov && await this.prisma.lawProvisionText.findFirst({ where: { provisionId: prov.id, inForceTo: null } });
+      const open = prov ? await this.prisma.lawProvisionText.findFirst({ where: { provisionId: prov.id, inForceTo: null } }) : null;
       const refuse = (why: string) => { out.refused.push(`${p.ref}: ${why}`); log(`s.${p.ref} not changed: ${why}`); };
-      if (!prov || !open) { refuse('no text of this provision is held'); continue; }
-      const bad = wordsNotInAct(p.steps, actText);
-      if (bad.length) { refuse(`new words of ${bad.join(', ')} not found verbatim in the Act`); continue; }
-      const r = applySteps(open.body, p.steps);
-      if (r.problems.length) { refuse(r.problems.join('; ')); continue; }
       const how = `${act.title} (${p.actSections})`;
-      if (p.inForceFrom === null) {
-        const line = `Amended by ${how}, which is not yet in force (not among the provisions notified by ${act.commencement}).`;
-        if (!open.note?.includes(line)) await this.prisma.lawProvisionText.update({ where: { id: open.id }, data: { note: [open.note, line].filter(Boolean).join('\n') } });
+      if (prov && p.inForceFrom && await this.prisma.lawProvisionText.count({ where: { provisionId: prov.id, inForceFrom: day(p.inForceFrom) } })) { refuse(`a period from ${p.inForceFrom} already exists (applied before)`); continue; }
+      const d = draftAmendment(p, open?.body ?? null, actText, how, act.commencement);
+      if (d.action === 'refuse') { refuse(d.why); continue; }
+      if (d.action === 'note') {
+        if (!open!.note?.includes(d.line)) await this.prisma.lawProvisionText.update({ where: { id: open!.id }, data: { note: [open!.note, d.line].filter(Boolean).join('\n') } });
         out.noted.push(p.ref); log(`s.${p.ref}: noted as amended but not yet in force`);
         continue;
       }
-      const from = day(p.inForceFrom);
+      const from = day(p.inForceFrom!);
+      const note = [
+        `Draft: ${p.kind === 'insert' ? 'inserted by' : 'the text before, with'} ${how}${p.kind === 'insert' ? '' : ' applied'}, by the law library's code from steps drafted by Claude (claude-opus-5-5) on 14.12.2026; in force from ${act.commencement}. Check every change against the Act.`,
+        `Changes: ${d.changes}`,
+      ].join('\n');
+      const heading = p.heading ?? open?.heading ?? prov?.heading ?? null;
+      if (!prov || !open) {
+        // A section the Act inserts: the provision itself is new.
+        await this.prisma.$transaction(async (tx) => {
+          const np = await tx.lawProvision.create({ data: { instrumentId: inst.id, ref: p.ref, kind: 'SECTION', heading, sortKey: provisionSortKey(p.ref) } });
+          await tx.lawProvisionText.create({ data: { provisionId: np.id, inForceFrom: from, inForceTo: null, heading, body: d.body, basis: 'AMENDMENT', sourceDocumentId: doc.id, sourceSha256: doc.sha256, amendingDocumentId: doc.id, note } });
+        });
+        out.applied.push(p.ref); log(`s.${p.ref}: inserted, in force from ${p.inForceFrom}`);
+        continue;
+      }
       if (await this.prisma.lawProvisionText.count({ where: { provisionId: prov.id, inForceFrom: from } })) { refuse(`a period from ${p.inForceFrom} already exists`); continue; }
       if (open.status === 'CONFIRMED') { refuse('its open period is confirmed; reopen it first'); continue; }
       if (open.inForceFrom >= from) { refuse(`its open period starts on or after ${p.inForceFrom}`); continue; }
+      const sub = p.kind === 'substitute' || p.kind === 'omit';
       await this.prisma.$transaction([
         this.prisma.lawProvisionText.update({ where: { id: open.id }, data: { inForceTo: from } }),
         this.prisma.lawProvisionText.create({
           data: {
-            provisionId: prov.id, inForceFrom: from, inForceTo: null, heading: p.heading ?? open.heading, body: r.body,
-            basis: 'AMENDMENT', sourceDocumentId: open.sourceDocumentId, sourceSha256: open.sourceSha256, amendingDocumentId: doc.id,
-            note: [
-              `Draft: the text before, with ${how} applied by the law library's code from steps drafted by Claude (claude-opus-5-5) on 14.12.2026; in force from ${act.commencement}. Check every change against the Act.`,
-              `Changes: ${p.steps.map((s) => `${s.act} ${s.op === 'replace' ? 'substitutes' : s.op === 'omit' ? 'omits' : 'inserts'} "${(s.text ?? s.find).slice(0, 80)}${(s.text ?? s.find).length > 80 ? '…' : ''}"`).join(' | ')}`,
-            ].join('\n'),
+            provisionId: prov.id, inForceFrom: from, inForceTo: null, heading, body: d.body, omitted: d.omitted,
+            basis: 'AMENDMENT', sourceDocumentId: sub ? doc.id : open.sourceDocumentId, sourceSha256: sub ? doc.sha256 : open.sourceSha256, amendingDocumentId: doc.id, note,
           },
         }),
+        ...(p.heading ? [this.prisma.lawProvision.update({ where: { id: prov.id }, data: { heading: p.heading } })] : []),
       ]);
-      out.applied.push(p.ref); log(`s.${p.ref}: new period from ${p.inForceFrom} (${p.steps.length} changes)`);
+      out.applied.push(p.ref); log(`s.${p.ref}: new period from ${p.inForceFrom} (${d.changes.split(' | ').length} changes)`);
     }
     return out;
   }

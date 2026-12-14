@@ -171,18 +171,34 @@ The owner's point: a judgment has to be read with the Code as it stood on the da
 - **Every section of the Code is now in the library.** `pnpm law:texts -- --provisions --all ibc-2016` read them from IBBI's nine consolidations (2018–2021): 279 provisions with 468 periods, all UNCONFIRMED.
   - Not read yet: section 239, and sections 54-I and 54-O, whose numbers are printed with a hyphen.
 - **How the 2026 Act is applied.**
-  - **The steps.** Each change the Act makes is written down as an editing step in `apps/api/src/law/amendments/ibc-amendment-act-2026.ts`: the words to find, and the new words copied from the Gazette.
+  - **The steps.** Each change the Act makes is written down in `apps/api/src/law/amendments/ibc-amendment-act-2026.ts`.
+    - For a change of words: the words to find, and the new words copied from the Gazette.
+    - For longer new words (a sub-section, proviso or Explanation) and for a substituted or inserted section: the first and last words of the passage. The code then quotes the passage from the Act's own text.
+    - The Act's text is read with its marginal notes and page headers left out (`gazetteBodyText`).
+    - A section the Act omits gets a period marked omitted.
+    - A section the Act inserts becomes a new provision.
+    - A new marginal heading is recorded on the new period and on the provision.
   - **The code** (`src/law/law-amend.ts`, `pnpm law:texts -- --amend ibc-2016`):
     - It places each step only where its words are found exactly once.
     - It refuses a whole section if any step cannot be placed, or if any new word is not in the Act verbatim.
     - It closes the open period on the commencement date and opens a new period with basis AMENDMENT, linked to the Act (`amending_document_id`).
     - Each new period is UNCONFIRMED and carries a note listing its changes.
-- **Commencement.** S.O. 2625(E) of 22.05.2026 brought most of the Act into force on 26.05.2026, but not sections 7, 40 (the new Chapter IV-A, creditor-initiated process), 42 (Chapter VA, group insolvency), 45, 47, 60, 67 or 71, nor parts of 34, 69 and 70. Changes made by those sections get a note on the open period, not a new period.
-- **Done so far (the pilot sections).**
-  - New periods from 26.05.2026 for s.3 (Act s.2), s.5 (Act s.3) and s.9 (Act s.5).
-  - A note on s.65 that Act s.45 is enacted but not yet in force.
-  - Sections 4, 8 and 10A are not amended by the 2026 Act.
-- **Still to do.** The other sections the Act amends, inserts or omits, written down the same way.
+- **Commencement.** S.O. 2625(E) of 22.05.2026 brought most of the Act into force on 26.05.2026, but not sections 7 (Code s.11), 40 (the new Chapter IV-A, creditor-initiated process), 42 (Chapter VA, group insolvency), 45, 47, 60, 67 or 71, nor parts of 34, 69 and 70. Changes made by those sections get a note on the open period, not a new period.
+- **Applied (14 December 2026, all UNCONFIRMED).** 70 new periods from 26.05.2026.
+  - **Pilot sections:** s.3 (Act s.2), s.5 (Act s.3) and s.9 (Act s.5). Sections 4, 8 and 10A are not amended by the 2026 Act.
+  - **Amended:** ss. 7, 10, 12A, 14, 16, 18, 19, 21, 22, 25, 26, 30, 31, 33, 34, 35, 36, 43, 46, 47, 49, 50, 52, 53, 54, 54A, 54C, 54F, 54L, 54N, 59, 61, 66, 96, 99, 106, 121, 124, 178, 196, 214, 215, 217, 218, 219, 220, 235A, 240 and 242.
+  - **Omitted:** ss. 38–42, 55–58 (Chapter IV, fast track), 74 and 76.
+  - **Inserted:** ss. 28A, 34A, 64A, 67B, 67C, 164A and 183A.
+  - **Notes only (enacted, not yet in force):** ss. 11, 65, 67A, 208 and 224.
+    - The not-yet-in-force parts of ss. 54A and 240 are named in the note on their new period.
+  - **Not in the library, so not applied:**
+    - s.239 (Act s.69(a) is in force; 69(b) is not).
+    - The new Chapter IV-A (ss. 58A–58K), Chapter VA (s.59A) and ss. 240B and 240C, none of which is in force.
+- **Known faults in IBBI's text that the amended text carries forward.**
+  - Stray spaces inside words.
+  - Footnote fragments in the body: s.10(4) holds the old words of (3)(a) and (3)(b).
+  - In s.54N, the text of s.54-O is joined to the end.
+  - These are for the person who confirms each period to correct.
 
 ## Questions for the owner
 
