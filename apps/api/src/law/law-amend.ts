@@ -49,6 +49,8 @@ export interface ProvisionAmendment {
   heading?: string;
   /** A part of the amendment to this provision that is not yet in force (written in the note). */
   pending?: string;
+  /** When the steps were written down (dd.mm.yyyy), if not the day the Act's file was written. */
+  drafted?: string;
 }
 
 /** Stands for the end of the provision's text, as `find` (insertAfter) or `upTo`. */

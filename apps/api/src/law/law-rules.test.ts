@@ -228,6 +228,14 @@ describe('splitProvisions on the IBBI layout', () => {
     expect(q.map((x) => x.ref)).toEqual(['10', '10A', '11']);
     expect(q[1].body).toBe('Notwithstanding anything');
   });
+  it('reads a section whose number the PDF splits with a space, in order only', () => {
+    const q = splitProvisions('238A. Limitation.   -\nThe provisions of the Limitation Act\n2 39.   Power to make   rules.   -\n(1) The Central Government may\n240. Power to make regulations.   -\n(1) The Board may');
+    expect(q.map((x) => x.ref)).toEqual(['238A', '239', '240']);
+    expect(q[0].body).toBe('The provisions of the Limitation Act');
+    expect(q[1].heading).toBe('Power to make rules');
+    const r = splitProvisions('38. Consolidation of claims.   -\n(1) The liquidator\n2 39. Verification of claims.   -\n(1) The liquidator shall');
+    expect(r.map((x) => x.ref)).toEqual(['38', '39']);
+  });
   it('reads forms written "Form 1" or "FORM 2" and names them by their capital-letter title', () => {
     const f = splitForms('Form 1\n(See sub-rule (1) of rule 4)\nAPPLICATION BY FINANCIAL CREDITOR\nx\nForm 2 of the Rules\nFORM 2\n(See rule 9)\nWRITTEN COMMUNICATION BY PROPOSED IRP\nSCHEDULE\nfees');
     expect(f.map((x) => [x.ref, x.heading])).toEqual([['Form 1', 'APPLICATION BY FINANCIAL CREDITOR'], ['Form 2', 'WRITTEN COMMUNICATION BY PROPOSED IRP']]);

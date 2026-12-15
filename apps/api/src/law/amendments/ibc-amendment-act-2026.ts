@@ -366,6 +366,9 @@ export const IBC_AMENDMENT_ACT_2026: AmendingAct = {
     // ----- Part V -----
     { ref: '235A', actSections: 'section 68', inForceFrom: IN_FORCE, kind: 'substitute', heading: 'Power of Adjudicating Authority to impose penalties',
       body: { from: '235A. If a person has contravened any provision of this Code or any', to: '(Amendment) Act, 2026.' } },
+    amend('239', 'section 69(a)', [
+      { act: '69(a)', op: 'replace', find: 'provisions', after: 'make rules for carrying out the', before: '(2)', text: 'purposes' },
+    ], { pending: 'Section 69(b) of the Act (sub-section (2): clause (ea) omitted; clauses (ff), (fg), (fh), (zi), (zia) and (zib)) is not yet in force.', drafted: '15.12.2026' }),
     amend('240', 'section 70 (except clause (b)(xx))', [
       { act: '70(a)', op: 'replace', find: 'provisions', after: 'rules made thereunder, to carry out the', before: '(2) In particular', text: 'purposes' },
       { act: '70(b)(i)', op: 'insertBefore', find: '(f) the other record or evidence of default', ownLine: true, text: '(eb) the conditions under Explanation to clause (26) of section 5;' },

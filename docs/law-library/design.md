@@ -169,7 +169,12 @@ The screen is at `/law` ("The law" in the top bar, for the staff of an insolvenc
 The owner's point: a judgment has to be read with the Code as it stood on the dates that mattered in that case. A later amendment does not make the judgment wrong.
 
 - **Every section of the Code is now in the library.** `pnpm law:texts -- --provisions --all ibc-2016` read them from IBBI's nine consolidations (2018–2021): 279 provisions with 468 periods, all UNCONFIRMED.
-  - Not read yet: section 239, and sections 54-I and 54-O, whose numbers are printed with a hyphen.
+  - Not read yet: sections 54-I and 54-O, whose numbers are printed with a hyphen.
+  - **Section 239 added (15 December 2026).** IBBI's PDFs sometimes print a section number with a stray space ("2 39.", "11 6."). The splitter now reads such a number as one, as long as it comes in order. Otherwise it reads it as the second part ("2 39." after s.38 is s.39).
+    - `pnpm law:texts -- --resplit ibc-2016 [--write]` reads the stored periods again from their own PDFs and puts right the unconfirmed ones.
+    - **s.238A** held the whole of s.239 in all four of its periods. It now holds only its own words, and s.239 has its own periods from 2018.
+    - The same fault had joined s.116 to s.115, s.182 to s.181, s.235 to s.234, s.253 to s.252 and s.255 to s.254, each in one version only. That left a gap in each later section's periods.
+    - Each of those versions had the same words as the period before, so that period now runs on across the gap. No section of the Code now has a gap between its periods.
 - **How the 2026 Act is applied.**
   - **The steps.** Each change the Act makes is written down in `apps/api/src/law/amendments/ibc-amendment-act-2026.ts`.
     - For a change of words: the words to find, and the new words copied from the Gazette.
@@ -184,15 +189,14 @@ The owner's point: a judgment has to be read with the Code as it stood on the da
     - It closes the open period on the commencement date and opens a new period with basis AMENDMENT, linked to the Act (`amending_document_id`).
     - Each new period is UNCONFIRMED and carries a note listing its changes.
 - **Commencement.** S.O. 2625(E) of 22.05.2026 brought most of the Act into force on 26.05.2026, but not sections 7 (Code s.11), 40 (the new Chapter IV-A, creditor-initiated process), 42 (Chapter VA, group insolvency), 45, 47, 60, 67 or 71, nor parts of 34, 69 and 70. Changes made by those sections get a note on the open period, not a new period.
-- **Applied (14 December 2026, all UNCONFIRMED).** 70 new periods from 26.05.2026.
+- **Applied (14–15 December 2026, all UNCONFIRMED).** 71 new periods from 26.05.2026.
   - **Pilot sections:** s.3 (Act s.2), s.5 (Act s.3) and s.9 (Act s.5). Sections 4, 8 and 10A are not amended by the 2026 Act.
-  - **Amended:** ss. 7, 10, 12A, 14, 16, 18, 19, 21, 22, 25, 26, 30, 31, 33, 34, 35, 36, 43, 46, 47, 49, 50, 52, 53, 54, 54A, 54C, 54F, 54L, 54N, 59, 61, 66, 96, 99, 106, 121, 124, 178, 196, 214, 215, 217, 218, 219, 220, 235A, 240 and 242.
+  - **Amended:** s.239 (Act s.69(a), on 15.12.2026; 69(b) is not yet in force), and ss. 7, 10, 12A, 14, 16, 18, 19, 21, 22, 25, 26, 30, 31, 33, 34, 35, 36, 43, 46, 47, 49, 50, 52, 53, 54, 54A, 54C, 54F, 54L, 54N, 59, 61, 66, 96, 99, 106, 121, 124, 178, 196, 214, 215, 217, 218, 219, 220, 235A, 240 and 242.
   - **Omitted:** ss. 38–42, 55–58 (Chapter IV, fast track), 74 and 76.
   - **Inserted:** ss. 28A, 34A, 64A, 67B, 67C, 164A and 183A.
   - **Notes only (enacted, not yet in force):** ss. 11, 65, 67A, 208 and 224.
     - The not-yet-in-force parts of ss. 54A and 240 are named in the note on their new period.
   - **Not in the library, so not applied:**
-    - s.239 (Act s.69(a) is in force; 69(b) is not).
     - The new Chapter IV-A (ss. 58A–58K), Chapter VA (s.59A) and ss. 240B and 240C, none of which is in force.
 - **Known faults in IBBI's text that the amended text carries forward.**
   - Stray spaces inside words.

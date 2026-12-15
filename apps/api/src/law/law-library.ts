@@ -236,6 +236,47 @@ export class LawLibrary {
   }
 
   /**
+   * Reads again, from its own source PDF, the words of each period of a provision that were read
+   * from a consolidation, and puts right those that the splitter got wrong before (for example
+   * s.238A, which held s.239 until the splitter learned that "2 39." is 239). Confirmed periods and
+   * periods written from an amending Act are left alone. With `dryRun`, nothing is written.
+   */
+  async resplitProvisions(instrumentKey: string, refs: string[] | 'ALL', dryRun: boolean, log: Log = () => undefined): Promise<{ changed: string[]; refused: string[] }> {
+    if (!this.prisma || !this.storage) throw new Error('Re-reading provisions needs the database and the library folder.');
+    const inst = await this.prisma.lawInstrument.findUniqueOrThrow({ where: { key: instrumentKey } });
+    const provs = await this.prisma.lawProvision.findMany({ where: { instrumentId: inst.id, kind: { not: 'FORM' }, ...(refs === 'ALL' ? {} : { ref: { in: refs } }) }, include: { texts: true }, orderBy: { sortKey: 'asc' } });
+    const cache = new Map<string, Map<string, SplitProvision>>();
+    const splitOf = async (docId: string) => {
+      if (!cache.has(docId)) {
+        const doc = await this.prisma!.lawDocument.findUniqueOrThrow({ where: { id: docId } });
+        cache.set(docId, new Map(splitProvisions(await pdfText(await this.storage!.readVault(doc.storageKey!))).map((p) => [p.ref, p])));
+      }
+      return cache.get(docId)!;
+    };
+    const out = { changed: [] as string[], refused: [] as string[] };
+    for (const prov of provs) {
+      for (const t of prov.texts) {
+        if (!['CONSOLIDATION', 'ORIGINAL'].includes(t.basis) || !t.sourceDocumentId) continue;
+        const fresh = (await splitOf(t.sourceDocumentId)).get(prov.ref);
+        const label = `${prov.ref} from ${iso(t.inForceFrom)}`;
+        if (!fresh) { out.refused.push(`${label}: no longer found in its source`); continue; }
+        if (fresh.body === t.body) continue;
+        if (t.status === 'CONFIRMED') { out.refused.push(`${label}: confirmed, left alone`); continue; }
+        out.changed.push(`${label}: ${t.body.length} → ${fresh.body.length} characters`);
+        log(`${label}: ${t.body.length} → ${fresh.body.length} characters`);
+        if (dryRun) continue;
+        const foot = fresh.footnotes?.length ? `Amendment footnotes in this version: ${fresh.footnotes.join(' | ')}` : null;
+        const kept = (t.note ?? '').split('\n').filter((l) => l && !l.startsWith('Amendment footnotes in this version:'));
+        await this.prisma.lawProvisionText.update({
+          where: { id: t.id },
+          data: { body: fresh.body, note: [foot, ...kept, `Words read again from the same PDF on 15.12.2026 after a fix to how sections are split.`].filter(Boolean).join('\n') },
+        });
+      }
+    }
+    return out;
+  }
+
+  /**
    * Applies an amending Act (written down as editing steps) to the provisions of an instrument: for
    * each provision in force, the open period is closed on the commencement date and a new period
    * starts with the amended words, UNCONFIRMED and linked to the amending Act. A provision is left
@@ -266,7 +307,7 @@ export class LawLibrary {
       }
       const from = day(p.inForceFrom!);
       const note = [
-        `Draft: ${p.kind === 'insert' ? 'inserted by' : 'the text before, with'} ${how}${p.kind === 'insert' ? '' : ' applied'}, by the law library's code from steps drafted by Claude (claude-opus-5-5) on 14.12.2026; in force from ${act.commencement}. Check every change against the Act.`,
+        `Draft: ${p.kind === 'insert' ? 'inserted by' : 'the text before, with'} ${how}${p.kind === 'insert' ? '' : ' applied'}, by the law library's code from steps drafted by Claude (claude-opus-5-5) on ${p.drafted ?? '14.12.2026'}; in force from ${act.commencement}. Check every change against the Act.`,
         `Changes: ${d.changes}`,
       ].join('\n');
       const heading = p.heading ?? open?.heading ?? prov?.heading ?? null;

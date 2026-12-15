@@ -13,6 +13,9 @@
 //   pnpm law:texts -- --run --recheck           downloads held files again to see whether IBBI changed them
 //   pnpm law:texts -- --amend ibc-2016             applies the 2026 Amendment Act (src/law/amendments) as draft periods.
 //   pnpm law:texts -- --provisions --all ibc-2016   reads every provision of one instrument.
+//   pnpm law:texts -- --resplit ibc-2016 [--refs 238A,239] [--write]
+//                                               reads the held periods' words again from their own PDFs and
+//                                               lists those that differ; --write puts them right (unconfirmed only)
 //   pnpm law:texts -- --provisions              reads the pilot provisions (ibc-2016, aaa-rules-2016) from
 //                                               the PDFs held, one text per period, UNCONFIRMED
 import { PrismaClient } from '@prisma/client';
@@ -86,6 +89,15 @@ async function main() {
     const key = arg('amend') ?? 'ibc-2016';
     const r = await new LawLibrary(prisma, ibbi, new LocalStorage(root)).applyAmendingAct(key, IBC_AMENDMENT_ACT_2026, (l) => console.log(`${stamp()} ${l}`));
     console.log(`Applied: ${r.applied.join(', ') || 'none'}. Noted (not yet in force): ${r.noted.join(', ') || 'none'}. Refused: ${r.refused.join('; ') || 'none'}.`);
+    await prisma?.$disconnect();
+    return;
+  }
+
+  if (has('resplit')) {
+    const key = arg('resplit') ?? 'ibc-2016';
+    const refs = arg('refs')?.split(',') ?? 'ALL';
+    const r = await new LawLibrary(prisma, ibbi, new LocalStorage(root)).resplitProvisions(key, refs, !has('write'), (l) => console.log(`${stamp()} ${l}`));
+    console.log(`${has('write') ? 'Changed' : 'Would change'}: ${r.changed.length}. Not done: ${r.refused.join('; ') || 'none'}.`);
     await prisma?.$disconnect();
     return;
   }

@@ -276,7 +276,7 @@ function nextBreak(text: string, from: number): number {
   return m ? m.index : text.length;
 }
 
-const START = /^[ \t]*(?:\d{1,2}\s*\[\s*)?(\d{1,3}[A-Z]{0,2})\s*\.[ \t]+(?:\d{1,2}\s*\[\s*)?([A-Z].*)$/;
+const START = /^[ \t]*(?:\d{1,2}\s*\[\s*)?(\d{1,3}(?: \d{1,2})?[A-Z]{0,2})\s*\.[ \t]+(?:\d{1,2}\s*\[\s*)?([A-Z].*)$/;
 const HEAD_END = /^(.{2,250}?)\s*\.\s*\]?\s*(?:[–—-]+\s*(.*))?$/;
 
 /**
@@ -284,7 +284,8 @@ const HEAD_END = /^(.{2,250}?)\s*\.\s*\]?\s*(?:[–—-]+\s*(.*))?$/;
  * line "9. Application for initiation ... by operational" whose heading ends, on that line or the
  * next, with a full stop and an optional dash ("creditor. –"); India Code's "4. Application of this
  * Part.—(1) This Part ..." on one line works too, and so does an inserted one with its footnote mark
- * ("3 [ 10A . Suspension of ..."). Numbers must rise (with no jump of more than 60), so schedules
+ * ("3 [ 10A . Suspension of ..."), and one whose number the PDF splits with a space ("2 39. Power to
+ * make rules", read as 239; if 239 would be out of order, as 39). Numbers must rise (with no jump of more than 60), so schedules
  * and stray numbered lines are not taken for sections; amendment footnotes are set apart
  * (separateFootnotes). The text is a machine reading of the PDF: stored UNCONFIRMED until a person
  * checks it.
@@ -299,8 +300,10 @@ export function splitProvisions(text: string): SplitProvision[] {
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(START);
     if (!m || FOOTNOTE.test(lines[i])) continue;
-    const key = provisionSortKey(m[1]);
-    if (key <= last || (last >= 0 && key - last > 60_000)) continue;
+    const inOrder = (r: string) => { const k = provisionSortKey(r); return k > last && !(last >= 0 && k - last > 60_000); };
+    const ref = [m[1].replace(' ', ''), m[1].split(' ').pop()!].find(inOrder);
+    if (!ref) continue;
+    const key = provisionSortKey(ref);
     let head = m[2].trim();
     let h = head.match(HEAD_END);
     let used = 1;
@@ -315,7 +318,7 @@ export function splitProvisions(text: string): SplitProvision[] {
     last = key;
     const restOnLine = h[2]?.trim() ?? '';
     const bodyAt = restOnLine ? offsets[i + used - 1] + lines[i + used - 1].lastIndexOf(restOnLine) : (offsets[i + used] ?? text.length);
-    starts.push({ ref: m[1], heading, at: offsets[i], bodyAt });
+    starts.push({ ref, heading, at: offsets[i], bodyAt });
   }
   return starts.map((s, i) => {
     const end = Math.min(i + 1 < starts.length ? starts[i + 1].at : text.length, nextBreak(text, s.bodyAt));
