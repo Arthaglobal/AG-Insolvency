@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08",
+ "updated": "2026-12-14",
  "milestones": [
   {
    "key": "M1",
@@ -303,14 +303,14 @@
    "key": "nclt-pdfs",
    "title": "Download the remaining NCLT orders (1,563 of 22,826 at 14:00, 8 Dec)",
    "milestone": "M3",
-   "status": "IN_PROGRESS",
+   "status": "DONE",
    "area": "Case law",
    "kind": "CHORE",
    "priority": "P1",
    "owner": "CLAUDE",
-   "detail": "About two days of non-stop running at IBBI's polite pace.",
-   "doneOn": null,
-   "rev": 1
+   "detail": "About two days of non-stop running at IBBI's polite pace. Finished 13 Dec 2026, 7:43 am: 28,862 PDFs kept in all; 19 over 25 MB added 14 Dec.",
+   "doneOn": "2026-12-14",
+   "rev": 2
   },
   {
    "key": "nclat-missing",
@@ -329,14 +329,14 @@
    "key": "ocr",
    "title": "Read the ~300 scanned orders (OCR) so their sections can be linked",
    "milestone": "M3",
-   "status": "BACKLOG",
+   "status": "DONE",
    "area": "Case law",
    "kind": "FEATURE",
    "priority": "P3",
    "owner": "CLAUDE",
-   "detail": "",
-   "doneOn": null,
-   "rev": 1
+   "detail": " OCR finished 14 Dec 2026 (AGI-043): 8,294 orders read by OCR, 95% read well; 197 orders without text are left for later.",
+   "doneOn": "2026-12-14",
+   "rev": 2
   },
   {
    "key": "sc-first",
@@ -425,9 +425,9 @@
    "kind": "FEATURE",
    "priority": "P1",
    "owner": "BOTH",
-   "detail": "To be designed after the pre-admission and RP portals (Venkat's answer A).",
+   "detail": "To be designed after the pre-admission and RP portals (Venkat's answer A). Frozen here from 15 Dec 2026 (AGI-041): shared-platform work moves to AGCSCM.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "billing",
@@ -438,9 +438,9 @@
    "kind": "FEATURE",
    "priority": "P2",
    "owner": "CLAUDE",
-   "detail": "",
+   "detail": " Frozen here from 15 Dec 2026 (AGI-041): shared-platform work moves to AGCSCM.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "vrc-requests",
@@ -464,9 +464,9 @@
    "kind": "FEATURE",
    "priority": "P2",
    "owner": "CLAUDE",
-   "detail": "",
+   "detail": " Frozen here from 15 Dec 2026 (AGI-041): shared-platform work moves to AGCSCM.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "oc-attendance",
@@ -516,9 +516,9 @@
    "kind": "CHORE",
    "priority": "P1",
    "owner": "CLAUDE",
-   "detail": "",
+   "detail": " Frozen here from 15 Dec 2026 (AGI-041): shared-platform work moves to AGCSCM.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "aws",
@@ -529,9 +529,9 @@
    "kind": "FEATURE",
    "priority": "P2",
    "owner": "CLAUDE",
-   "detail": "",
+   "detail": " Frozen here from 15 Dec 2026 (AGI-041): shared-platform work moves to AGCSCM.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "operations",
@@ -620,9 +620,9 @@
    "kind": "DECISION",
    "priority": "P1",
    "owner": "VENKAT",
-   "detail": "Package 01 section 7 and M3. Register AGI-013.",
+   "detail": "Package 01 section 7 and M3. Register AGI-013. 15 Dec 2026: the pilot moves to AGCSCM after merge stage 2; no real case in AG Insolvency.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "pm-caselaw-rights",
@@ -641,14 +641,14 @@
    "key": "pm-merge-agcscm",
    "title": "Approve the plan to merge AG Insolvency into AGCSCM as an Insolvency module, in stages",
    "milestone": "M6",
-   "status": "WAITING_VENKAT",
+   "status": "DONE",
    "area": "Platform",
    "kind": "DECISION",
    "priority": "P2",
    "owner": "VENKAT",
-   "detail": "See the Merge into AGCSCM section of docs/project-manager/reports/2026-12-10.md. Register AGI-015, AGI-041.",
-   "doneOn": null,
-   "rev": 1
+   "detail": "See the Merge into AGCSCM section of docs/project-manager/reports/2026-12-10.md. Register AGI-015, AGI-041. Decided 15 Dec 2026 (AGI-015): one app Artha Global, insolvency module at /insolvency, four stages; stages 1-2 start now in AGCSCM. Plan: artha-growth-hub docs/ag-insolvency-merge-plan.md (f0144dd).",
+   "doneOn": "2026-12-15",
+   "rev": 2
   },
   {
    "key": "pm-ar-class-voting",
@@ -667,14 +667,14 @@
    "key": "pm-library-move",
    "title": "Bring the 10,976 kept case-law PDFs from the VRC computer to a disk with room on the laptop; restart NCLT downloads",
    "milestone": "M3",
-   "status": "BACKLOG",
+   "status": "DONE",
    "area": "Case law",
    "kind": "CHORE",
    "priority": "P1",
    "owner": "BOTH",
-   "detail": "Library folder on the laptop is empty; C: has 4.1 GB free (below the 5 GB floor). Set CASELAW_LIBRARY_DIR. Register AGI-017, AGI-034.",
-   "doneOn": null,
-   "rev": 1
+   "detail": "Library folder on the laptop is empty; C: has 4.1 GB free (below the 5 GB floor). Set CASELAW_LIBRARY_DIR. Register AGI-017, AGI-034. Library on the Seagate (H:), pen-drive copy merged 12 Dec 2026.",
+   "doneOn": "2026-12-14",
+   "rev": 2
   },
   {
    "key": "pm-caselaw-weekly",
@@ -763,48 +763,48 @@
    "kind": "FEATURE",
    "priority": "P2",
    "owner": "CLAUDE",
-   "detail": "Platform SSD sections 2 and 4; most come with the merge into AGCSCM. Register AGI-028.",
+   "detail": "Platform SSD sections 2 and 4; most come with the merge into AGCSCM. Register AGI-028. Frozen here from 15 Dec 2026 (AGI-041): shared-platform work moves to AGCSCM.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "pm-law-texts",
    "title": "Download the IBC, MCA rules, IBBI regulations, notifications and circulars, with amendment history (law as on any date)",
    "milestone": null,
-   "status": "WAITING_VENKAT",
+   "status": "IN_PROGRESS",
    "area": "Case law",
    "kind": "FEATURE",
    "priority": "P2",
    "owner": "DEV",
-   "detail": "Owner decision 13 Dec 2026: start after the OCR run finishes. Official sources only (IBBI Legal Framework pages; India Code for the Act). Collect the Code as amended plus each Amendment Act and Ordinance; MCA rules incl. the Application to Adjudicating Authority Rules 2016 and forms; all IBBI regulations (current and amendment history); notifications (e.g. threshold Rs 1 crore from 24 Mar 2020) and circulars. Through the polite IBBI queue (5 s), stored in the library on the Seagate (backed up to Google Drive), each with date, source URL and SHA-256 so changes can be detected; structure so each section and regulation can be shown as it stood on a given date. Section 9 pilot first needs ss. 3, 4, 5, 8, 9, 10A, 65 and the AAA Rules. Weekly Sunday check (AGI-042) to look for new amendments too. Register AGI-045. 14 Dec 2026 (branch claude/law-texts-87b58a): downloader (pnpm law:texts), law_* tables (migration 20261214120000_law_library, applied with the owner's go-ahead), parsing tests; first run downloaded all 424 English PDFs (241 MB, hashes verified); pilot provisions read (ibc-2016 ss. 3, 4, 5, 8, 9, 10A, 65; AAA Rules 1-10 and Forms 1-6), all UNCONFIRMED; confirmation screen at /law. Next: the owner confirms the pilot texts. Design: docs/law-library/design.md.",
+   "detail": "Owner decision 13 Dec 2026: start after the OCR run finishes. Official sources only (IBBI Legal Framework pages; India Code for the Act). Collect the Code as amended plus each Amendment Act and Ordinance; MCA rules incl. the Application to Adjudicating Authority Rules 2016 and forms; all IBBI regulations (current and amendment history); notifications (e.g. threshold Rs 1 crore from 24 Mar 2020) and circulars. Through the polite IBBI queue (5 s), stored in the library on the Seagate (backed up to Google Drive), each with date, source URL and SHA-256 so changes can be detected; structure so each section and regulation can be shown as it stood on a given date. Section 9 pilot first needs ss. 3, 4, 5, 8, 9, 10A, 65 and the AAA Rules. Weekly Sunday check (AGI-042) to look for new amendments too. Register AGI-045. 14 Dec 2026 (branch claude/law-texts-87b58a): downloader (pnpm law:texts), law_* tables (migration 20261214120000_law_library, applied with the owner's go-ahead), parsing tests; first run downloaded all 424 English PDFs (241 MB, hashes verified); pilot provisions read (ibc-2016 ss. 3, 4, 5, 8, 9, 10A, 65; AAA Rules 1-10 and Forms 1-6), all UNCONFIRMED; confirmation screen at /law. Next: the owner confirms the pilot texts. Design: docs/law-library/design.md. 14 Dec 2026: downloader and law_* tables built on branch claude/law-texts-87b58a; whole pre-2026 Code loaded; 2026 Amendment Act being applied (owner approved). Not merged.",
    "doneOn": null,
-   "rev": 3
+   "rev": 4
   },
   {
    "key": "li-pilot-s9",
    "title": "Legal intelligence pilot: research note for a reply to a Section 9 application, Supreme Court first",
    "milestone": null,
-   "status": "BACKLOG",
+   "status": "IN_PROGRESS",
    "area": "Case law",
    "kind": "FEATURE",
    "priority": "P2",
    "owner": "CLAUDE",
-   "detail": "Owner decisions 13 Dec 2026 (6-9 in docs/legal-intelligence-design.md): pilot = Section 9 replies; the owner (CA) reviews; Supreme Court decisions first (75 Section 9 orders); first output a research note, draft reply later; meaning-search decision after the first note. Steps: Section 9 issue map; paragraphs and roles for the 75 SC orders; owner-confirmed test set; citations among them; first research note on an anonymised matter.",
+   "detail": "Owner decisions 13 Dec 2026 (6-9 in docs/legal-intelligence-design.md): pilot = Section 9 replies; the owner (CA) reviews; Supreme Court decisions first (75 Section 9 orders); first output a research note, draft reply later; meaning-search decision after the first note. Steps: Section 9 issue map; paragraphs and roles for the 75 SC orders; owner-confirmed test set; citations among them; first research note on an anonymised matter. 14 Dec 2026: developer session started (issue map, SC paragraphs, review pack).",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "li-l1-text",
    "title": "Legal intelligence L1: OCR for scanned orders, numbered paragraphs, judgment details (court, bench, date, parties, outcome, sections and cases cited)",
    "milestone": null,
-   "status": "BACKLOG",
+   "status": "IN_PROGRESS",
    "area": "Case law",
    "kind": "FEATURE",
    "priority": "P2",
    "owner": "CLAUDE",
-   "detail": "After the library downloads finish. First count the PDFs with no text layer. Design: docs/legal-intelligence-design.md.",
+   "detail": "After the library downloads finish. First count the PDFs with no text layer. Design: docs/legal-intelligence-design.md. OCR part done 14 Dec 2026; numbered paragraphs start with the Section 9 pilot.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "li-l2-citations",
@@ -931,6 +931,10 @@
   {
    "date": "2026-12-06",
    "text": "Case-law index completed (34,709 orders); library downloads started; pre-admission module."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "Owner's merge decisions recorded (AGI-015 decided, AGI-041 freeze, AGI-013 pilot moved to AGCSCM after stage 2). Source: AGCSCM merge plan f0144dd."
   }
  ]
 }

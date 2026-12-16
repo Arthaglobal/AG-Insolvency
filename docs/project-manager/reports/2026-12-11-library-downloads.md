@@ -108,3 +108,35 @@ On the owner's instruction ("you may start downloading") the NCLT PDF downloads 
 - 64 are borderline.
 - **286 are garbled.** Over 2,000 characters, but almost no English words. Sample `nclt/2020/2020-07-15-64e6ca81647783b5.pdf` came out mirror-image, with words reversed ("ni 0SOS" for "In 2020"). The page's picture is flipped in the PDF, and ocr.ts handles only rotations. Fix to propose: detect a flip (negative determinant of the CTM) and mirror before OCR; re-run the 350 garbled and borderline orders.
 - A good sample for comparison is `nclat/2026/2026-08-03-867bedf20369700d.pdf`, page 2, paragraph 4.
+
+## 14 Dec 2026, 3:30 pm: mirror-image fix re-run; OCR closed
+
+**Re-run:** 349 garbled or borderline orders (backed up first to `ocr-garbled-before-rerun-2026-12-14.csv`), re-read with the mirror-image fix (commit 4465141). It read all 349 orders, 3,600 pages, in 117 minutes.
+
+**Quality now** (measured by "the" per 1,000 characters):
+
+| Result | Orders |
+| --- | --- |
+| Read well | 7,899 of the 8,294 OCR'd orders (95%) |
+| Borderline | 63 |
+| Garbled | 26 |
+| Short orders, not measured | the rest |
+
+**Owner, 14 Dec 2026:** leave the garbled ones; move on to legal intelligence. OCR (AGI-043) is closed here.
+
+**Left for later, not scheduled:**
+- 143 orders with text drawn as shapes, which need page rendering;
+- 47 orders with very little text;
+- 6 damaged PDFs;
+- 1 order that runs out of memory (8af34d2a).
+
+**Next:** two developer sessions started at 3:20 pm, each on its own branch:
+- `law-texts` (`pm-law-texts`, AGI-045);
+- `s9-pilot` (`li-pilot-s9`, steps 1–3).
+
+## 15 Dec 2026: cloud copy brought up to date and hash-checked (merge decision 5)
+
+- **Top-up copy:** the whole vault (case law and law) was copied again from H: to `G:\My Drive\AG Insolvency backups\Case-law library\vault`. 443 new files were copied: the 19 orders over 25 MB, the 424 law files and others. 28,647 files were already there. Nothing failed. G: now holds 29,090 files.
+- **Hash check:** SHA-256 compared on 643 files (all 424 law files, all 19 large orders and a random 200 older orders). All 643 match H:.
+  - The rest were checked by count when copied on 13 Dec, not by hash. Reading every file back from Drive would download about 35 GB.
+- **The Innostor disk is no longer needed.** Every PDF the database refers to (28,654 distinct files) is on H:.
