@@ -47,3 +47,18 @@ export function acceptCheck(
   if (normaliseEmail(inv.email) !== normaliseEmail(signedInEmail)) return { ok: false, reason: 'WRONG_PERSON' };
   return { ok: true };
 }
+
+/**
+ * A pre-approval travels with the invitation, but it stands only while the person who gave it still
+ * holds an appointment (IRP, RP or liquidator) on the case in force at acceptance. After a handover,
+ * an invitation the outgoing professional approved waits for the successor's approval instead
+ * (AGIRCP-SSD-PKG-001 AT-06: denial across indirect paths).
+ */
+export function preApprovalStands(
+  approverAssignments: { capacity: string; state: string; effectiveFrom: Date; effectiveTo: Date | null }[],
+  appointed: readonly string[],
+  at: Date,
+): boolean {
+  return approverAssignments.some((a) => appointed.includes(a.capacity) && a.state === 'ACTIVE'
+    && a.effectiveFrom.getTime() <= at.getTime() && (a.effectiveTo === null || a.effectiveTo.getTime() > at.getTime()));
+}

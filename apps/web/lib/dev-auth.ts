@@ -1,11 +1,14 @@
 // Local development only: sign in as a seeded user without Cognito. The web app forwards the
 // chosen email to the API as x-user-email (middleware.ts), which the API accepts only when its own
-// DEV_AUTH=true. Both checks are off in production builds.
+// DEV_AUTH=true on a machine marked AGI_MACHINE=development. Both apps need that marker too
+// (AGI_MACHINE=development in apps/web/.env.local and apps/api/.env), and both are off in production builds.
 
 export const DEV_COOKIE = 'agi_dev_email';
 
 export function devAuthEnabled() {
-  return process.env.DEV_AUTH === 'true' && process.env.NODE_ENV !== 'production';
+  return process.env.DEV_AUTH === 'true'
+    && process.env.AGI_MACHINE?.trim().toLowerCase() === 'development'
+    && process.env.NODE_ENV !== 'production';
 }
 
 export interface QuickUser { label: string; email: string }

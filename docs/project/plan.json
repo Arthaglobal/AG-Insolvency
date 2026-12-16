@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14",
+ "updated": "2026-12-15",
  "milestones": [
   {
    "key": "M1",
@@ -706,40 +706,40 @@
    "key": "pm-web-build",
    "title": "Fix the web type error (PeopleTab.tsx:103) and run the full build",
    "milestone": "M5",
-   "status": "BACKLOG",
+   "status": "DONE",
    "area": "Platform",
    "kind": "FIX",
    "priority": "P2",
    "owner": "CLAUDE",
-   "detail": "Register AGI-018.",
-   "doneOn": null,
-   "rev": 1
+   "detail": "Register AGI-018. Fixed PeopleTab.tsx (party select passed fullName as string | undefined; duplicate field id). pnpm typecheck and the full pnpm build (API and web, 18 routes) pass on this laptop, 14 Dec 2026. Branch claude/pre-testing-b40bdb, awaiting merge.",
+   "doneOn": "2026-12-15",
+   "rev": 2
   },
   {
    "key": "pm-acceptance-tests",
    "title": "Automated acceptance tests AT-01 to AT-06 (Package 01 section 7), including a backup restore",
    "milestone": "M5",
-   "status": "BACKLOG",
+   "status": "DONE",
    "area": "Platform",
    "kind": "CHORE",
    "priority": "P1",
    "owner": "CLAUDE",
-   "detail": "tests/ is empty; no tests for documents, auth, applicant, advice, corporate, mail, project. Register AGI-019.",
-   "doneOn": null,
-   "rev": 1
+   "detail": "Register AGI-019. AT-01 to AT-06 run end to end over HTTP (apps/api/test/acceptance) against agi_test (owner OK, 15 Dec) and a separate copy of the built API on port 4199: 33 pass, 0 fail. AT-06 includes a pg_dump/pg_restore check of roles, document hashes, audit chains and replay evidence. AT-06 found that an invitation pre-approved by a replaced RP still gave access; fixed (waits for the successor). Five spec steps not built are todo tests: case search, recusal, unresolved denominator, provider adapter, reassigning actions; they need a decision before the pilot. 274 unit tests pass. Branch claude/pre-testing-b40bdb, awaiting merge.",
+   "doneOn": "2026-12-15",
+   "rev": 3
   },
   {
    "key": "pm-live-switches",
    "title": "Before any real case: block test switches outside development, configure Cognito, change database passwords",
    "milestone": "M5",
-   "status": "BACKLOG",
+   "status": "WAITING_VENKAT",
    "area": "Platform",
    "kind": "CHORE",
    "priority": "P1",
    "owner": "CLAUDE",
-   "detail": "DEV_AUTH, COC_SYNTHETIC_RULES, COC_ALLOW_TEST_CONFIRM are on; live DB passwords equal those in .env.example. Register AGI-021, AGI-036, AGI-037.",
+   "detail": "Register AGI-021, AGI-036, AGI-037. Built: AGI_MACHINE setting. DEV_AUTH, COC_SYNTHETIC_RULES and COC_ALLOW_TEST_CONFIRM work only with AGI_MACHINE=development; with any on and no marker the API refuses to start and names the switch (apps/api/src/config/machine.ts, 7 tests, README). Waiting for Venkat: add AGI_MACHINE=development to apps/api/.env and apps/web/.env.local before restarting after the merge (or switch the three off); change the two database passwords. Cognito stays with M6 hosting. Branch claude/pre-testing-b40bdb.",
    "doneOn": null,
-   "rev": 1
+   "rev": 2
   },
   {
    "key": "pm-trb02",
@@ -912,6 +912,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-15",
+   "text": "Pre-testing: web build fixed and full build passes; test switches need AGI_MACHINE=development; acceptance tests AT-01 to AT-06 pass (33, with 5 todo); handover invitation gap fixed; 274 unit tests pass."
+  },
   {
    "date": "2026-12-12",
    "text": "Legal intelligence design note (docs/legal-intelligence-design.md) at the owner's request; added 7 items: li-l1-text, li-l2-citations, li-l3-search, li-l4-analysis, li-l5-drafting, li-l6-measure-extend, li-decisions."
