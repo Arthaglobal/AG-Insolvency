@@ -17,12 +17,17 @@
     "caselaw:ocr": "tsx scripts/caselaw-ocr.ts",
     "law:texts": "tsx scripts/law-texts.ts",
     "test:acceptance": "nest build && vitest run --config vitest.acceptance.config.ts",
-    "test:acceptance:prepare": "tsx test/acceptance/setup/prepare-db.ts"
+    "test:acceptance:prepare": "tsx test/acceptance/setup/prepare-db.ts",
+    "s9:paragraphs": "tsx --env-file=.env scripts/s9-paragraphs.ts",
+    "s9:ai": "tsx --env-file=.env scripts/s9-ai.ts",
+    "s9:review-pack": "tsx --env-file=.env scripts/s9-review-pack.ts",
+    "s9:review-import": "tsx --env-file=.env scripts/s9-review-import.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@aws-sdk/client-cognito-identity-provider": "^3.700.0",
     "@aws-sdk/client-s3": "^3.700.0",
     "@aws-sdk/client-sesv2": "^3.700.0",
