@@ -140,3 +140,14 @@ On the owner's instruction ("you may start downloading") the NCLT PDF downloads 
 - **Hash check:** SHA-256 compared on 643 files (all 424 law files, all 19 large orders and a random 200 older orders). All 643 match H:.
   - The rest were checked by count when copied on 13 Dec, not by hash. Reading every file back from Drive would download about 35 GB.
 - **The Innostor disk is no longer needed.** Every PDF the database refers to (28,654 distinct files) is on H:.
+
+## 16 Dec 2026: correction: 1,549 NCLT PDFs on H: are damaged
+
+- **What was found:** the AGCSCM merge session's read-only stage 3 check compared every file on H: with the SHA-256 recorded in agi. 27,313 orders and all 424 law files match. **1,549 NCLT orders do not.** Details: AGCSCM `docs/insolvency-stage-3/library-pdf-check.md` (commit 1cb1d9a).
+  - All 1,549 were downloaded on 10–11 Dec. Each has the right size and opens as a PDF, but part of its content is unreadable: usually 70–88% of the order survives, and a few keep almost nothing.
+  - The likely cause is the 11 Dec copy from the failing Innostor disk (`copy-from-G-log-2.txt` shows "corrupted and unreadable" errors on NCLT files).
+- **Why the 15 Dec check above missed it:** it compared each Drive file with the file on H:, not with the hash in agi. Both copies carry the same damage, so they matched. The line "every PDF the database refers to is on H:" is true only of the file count. 1,549 of those files are damaged.
+- **The Google Drive copy is damaged in the same way.** It is an exact copy of H:.
+- **Text is safe:** case_law_texts was read before the damage, so search and the Section 9 pilot are unaffected.
+- **Fix:** download the 1,549 orders again from IBBI. This waits for the owner's decision (stage 3 point S3-5). Nothing has been started.
+- **For future checks:** compare against the hash recorded in agi, not just between two copies.
