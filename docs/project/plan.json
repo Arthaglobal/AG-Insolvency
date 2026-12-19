@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15",
+ "updated": "2026-12-19",
  "milestones": [
   {
    "key": "M1",
@@ -685,9 +685,9 @@
    "kind": "FEATURE",
    "priority": "P2",
    "owner": "DEV",
-   "detail": "Owner decision 11 Dec 2026: weekly, Sunday night. Schedule inside the API (no person needed); read each forum from the newest page until orders already held (today a new-orders check reads page 1 only and can miss orders); then download the new PDFs, read text and tag them at the polite 5 s pace; write a short Monday note (new per forum, failures, IBBI or disk warnings). Start after the current NCLT backlog finishes. Register AGI-042. Later step (added 14 Dec 2026, AGI-045): after the orders, read page 1 of each IBBI Legal Framework page (pnpm law:texts logic, about 6 requests) and download new entries; once a month re-download the latest consolidated versions to detect changed files (law_documents.changed_at); list new amendments, notifications and circulars in the Monday note. Design: docs/law-library/design.md.",
+   "detail": "Owner decision 11 Dec 2026: weekly, Sunday night. Schedule inside the API (no person needed); read each forum from the newest page until orders already held (today a new-orders check reads page 1 only and can miss orders); then download the new PDFs, read text and tag them at the polite 5 s pace; write a short Monday note (new per forum, failures, IBBI or disk warnings). Start after the current NCLT backlog finishes. Register AGI-042. Later step (added 14 Dec 2026, AGI-045): after the orders, read page 1 of each IBBI Legal Framework page (pnpm law:texts logic, about 6 requests) and download new entries; once a month re-download the latest consolidated versions to detect changed files (law_documents.changed_at); list new amendments, notifications and circulars in the Monday note. Design: docs/law-library/design.md. 16 Dec 2026: no IBBI reading or download until the move of agi into AGCSCM (merge stage 3) is done (owner, via the merge-study session).",
    "doneOn": null,
-   "rev": 2
+   "rev": 3
   },
   {
    "key": "pm-caselaw-highlight",
@@ -737,9 +737,9 @@
    "kind": "CHORE",
    "priority": "P1",
    "owner": "CLAUDE",
-   "detail": "Register AGI-021, AGI-036, AGI-037. Built: AGI_MACHINE setting. DEV_AUTH, COC_SYNTHETIC_RULES and COC_ALLOW_TEST_CONFIRM work only with AGI_MACHINE=development; with any on and no marker the API refuses to start and names the switch (apps/api/src/config/machine.ts, 7 tests, README). Waiting for Venkat: add AGI_MACHINE=development to apps/api/.env and apps/web/.env.local before restarting after the merge (or switch the three off); change the two database passwords. Cognito stays with M6 hosting. Branch claude/pre-testing-b40bdb.",
+   "detail": "Register AGI-021, AGI-036, AGI-037. Built: AGI_MACHINE setting. DEV_AUTH, COC_SYNTHETIC_RULES and COC_ALLOW_TEST_CONFIRM work only with AGI_MACHINE=development; with any on and no marker the API refuses to start and names the switch (apps/api/src/config/machine.ts, 7 tests, README). Waiting for Venkat: add AGI_MACHINE=development to apps/api/.env and apps/web/.env.local before restarting after the merge (or switch the three off); change the two database passwords. Cognito stays with M6 hosting. Branch claude/pre-testing-b40bdb. 16 Dec 2026: branch merged (4d8c7ce). AGI_MACHINE=development added to apps/api/.env and apps/web/.env.local on this PC, so the API starts with the three switches on. Still waiting for Venkat: change the two database passwords (AGI-036). The switches must be off, and AGI_MACHINE=live, on any machine that will hold a real case.",
    "doneOn": null,
-   "rev": 2
+   "rev": 3
   },
   {
    "key": "pm-trb02",
@@ -771,14 +771,27 @@
    "key": "pm-law-texts",
    "title": "Download the IBC, MCA rules, IBBI regulations, notifications and circulars, with amendment history (law as on any date)",
    "milestone": null,
-   "status": "IN_PROGRESS",
+   "status": "WAITING_VENKAT",
    "area": "Case law",
    "kind": "FEATURE",
    "priority": "P2",
-   "owner": "DEV",
-   "detail": "Owner decision 13 Dec 2026: start after the OCR run finishes. Official sources only (IBBI Legal Framework pages; India Code for the Act). Collect the Code as amended plus each Amendment Act and Ordinance; MCA rules incl. the Application to Adjudicating Authority Rules 2016 and forms; all IBBI regulations (current and amendment history); notifications (e.g. threshold Rs 1 crore from 24 Mar 2020) and circulars. Through the polite IBBI queue (5 s), stored in the library on the Seagate (backed up to Google Drive), each with date, source URL and SHA-256 so changes can be detected; structure so each section and regulation can be shown as it stood on a given date. Section 9 pilot first needs ss. 3, 4, 5, 8, 9, 10A, 65 and the AAA Rules. Weekly Sunday check (AGI-042) to look for new amendments too. Register AGI-045. 14 Dec 2026 (branch claude/law-texts-87b58a): downloader (pnpm law:texts), law_* tables (migration 20261214120000_law_library, applied with the owner's go-ahead), parsing tests; first run downloaded all 424 English PDFs (241 MB, hashes verified); pilot provisions read (ibc-2016 ss. 3, 4, 5, 8, 9, 10A, 65; AAA Rules 1-10 and Forms 1-6), all UNCONFIRMED; confirmation screen at /law. Next: the owner confirms the pilot texts. Design: docs/law-library/design.md. 14 Dec 2026: downloader and law_* tables built on branch claude/law-texts-87b58a; whole pre-2026 Code loaded; 2026 Amendment Act being applied (owner approved). Not merged.",
+   "owner": "VENKAT",
+   "detail": "Owner decision 13 Dec 2026: start after the OCR run finishes. Official sources only (IBBI Legal Framework pages; India Code for the Act). Collect the Code as amended plus each Amendment Act and Ordinance; MCA rules incl. the Application to Adjudicating Authority Rules 2016 and forms; all IBBI regulations (current and amendment history); notifications (e.g. threshold Rs 1 crore from 24 Mar 2020) and circulars. Through the polite IBBI queue (5 s), stored in the library on the Seagate (backed up to Google Drive), each with date, source URL and SHA-256 so changes can be detected; structure so each section and regulation can be shown as it stood on a given date. Section 9 pilot first needs ss. 3, 4, 5, 8, 9, 10A, 65 and the AAA Rules. Weekly Sunday check (AGI-042) to look for new amendments too. Register AGI-045. 14 Dec 2026 (branch claude/law-texts-87b58a): downloader (pnpm law:texts), law_* tables (migration 20261214120000_law_library, applied with the owner's go-ahead), parsing tests; first run downloaded all 424 English PDFs (241 MB, hashes verified); pilot provisions read (ibc-2016 ss. 3, 4, 5, 8, 9, 10A, 65; AAA Rules 1-10 and Forms 1-6), all UNCONFIRMED; confirmation screen at /law. Next: the owner confirms the pilot texts. Design: docs/law-library/design.md. 14 Dec 2026: downloader and law_* tables built on branch claude/law-texts-87b58a; whole pre-2026 Code loaded; 2026 Amendment Act being applied (owner approved). Not merged. 15 Dec 2026: all of the 2026 Amendment Act applied, section 239 added; branch merged into main (dd75d51). Built and complete; every text is UNCONFIRMED. Waiting for Venkat: confirm the pilot texts at /law (ss. 11, 65, 67A, 208 and 224 carry notes only).",
    "doneOn": null,
-   "rev": 4
+   "rev": 5
+  },
+  {
+   "key": "pm-library-damaged",
+   "title": "1,549 NCLT order PDFs on the Seagate and Google Drive are damaged: download them again from IBBI",
+   "milestone": null,
+   "status": "WAITING_VENKAT",
+   "area": "Case law",
+   "kind": "FIX",
+   "priority": "P1",
+   "owner": "VENKAT",
+   "detail": "Found 16 Dec 2026 by the AGCSCM merge session (stage 3 read-only check; AGCSCM docs/insolvency-stage-3/library-pdf-check.md, 1cb1d9a). 27,313 orders and all 424 law files match the SHA-256 in agi; 1,549 NCLT orders downloaded 10-11 Dec do not. Right size and open as PDFs, but usually only 70-88% of the content survives. Likely cause: the 11 Dec copy from the failing Innostor disk. Google Drive copy is identical, so damaged too. Extracted text in case_law_texts is intact. The PM hash check of 15 Dec compared Drive with H:, not with agi, so missed it. Fix: re-download the 1,549 from IBBI. Waiting for Venkat: decision S3-5 in the AGCSCM stage 3 plan. Register AGI-046.",
+   "doneOn": null,
+   "rev": 1
   },
   {
    "key": "li-pilot-s9",
@@ -939,6 +952,10 @@
   {
    "date": "2026-12-15",
    "text": "Owner's merge decisions recorded (AGI-015 decided, AGI-041 freeze, AGI-013 pilot moved to AGCSCM after stage 2). Source: AGCSCM merge plan f0144dd."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "Branches claude/pre-testing-b40bdb (4d8c7ce) and claude/s9-pilot-de911b (3aab87a) merged into main with the owner's approval; 319 API tests pass; agi and main both at 14 migrations. AGI_MACHINE=development set on this PC. 1,549 damaged NCLT PDFs found (pm-library-damaged, AGI-046)."
   }
  ]
 }
