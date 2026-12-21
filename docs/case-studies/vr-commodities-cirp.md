@@ -21,7 +21,7 @@
 
   They are kept on the Seagate at `vault/case-studies/vr-commodities/`. `manifest.tsv` there gives each file's source address, size and SHA-256. Version 4's annexures are scans with no readable text, and both public announcements are newspaper scans.
 
-**The owner's own account** (approved 21 Dec 2026). The owner, Venkata Subrahmanyam V (DIN 01029479), is a suspended director of the CD. Facts he gives are marked *owner's account* wherever they appear, and are kept apart from the public record. Section 6 holds them.
+**The owner's own account** (approved 21 Dec 2026). "The owner" in this document means the owner of this project, Venkata Subrahmanyam V (DIN 01029479). In VRC he was a **professional director**, not a shareholder or promoter, and he is now a suspended director of the CD. Facts he gives are marked *owner's account* wherever they appear, and are kept apart from the public record. Section 6 holds them.
 
 **Not used yet:**
 - any CoC paper.
@@ -236,12 +236,16 @@ The IBBI page's three "invitation" rows are therefore **one Form G with two exte
 1. **One creditor decides.**
    - Celestial Express holds 86.73% of the vote, so every CoC decision is in practice its decision. That covers extensions, Form G terms, the evaluation matrix and plan approval.
    - The public record does not show who Celestial is, or whether it is linked to any party.
-2. **The likely winner is a related-party creditor.** Magma is both a financial creditor marked "related party" and, per the owner, a resolution applicant.
+2. **The promoter is bidding for its own company, under the MSME route.** Per the owner (section 6), Magma Capital Resources owns 100% of Star Ascent Energy, which owns 99.9% of VRC; Mr Candra Winoto Salim owns 100% of Magma. So Magma is the ultimate holding company of the CD, as well as a related-party financial creditor and a resolution applicant. Star Ascent, the direct holding company, is a related-party operational creditor (₹22.32 crore admitted, ₹29.46 crore under verification).
    - A related party may not vote in the CoC (s.21(2) proviso; *Phoenix ARC v. Spade Financial*, SC 2021).
    - Related-party status does not by itself bar a resolution applicant; s.29A decides that.
-   - Because the CD is a registered MSME, **s.240A** switches off s.29A(c) (NPA-linked persons) and (h) (guarantors). The other clauses still apply.
+   - Without s.240A, a promoter bid would usually fail s.29A(c) (control of an NPA account for a year or more) and (h) (guarantor). Because the CD is a registered MSME, **s.240A** switches off those two clauses; this is the policy choice the Code makes so that an MSME's own promoter can bid. The other clauses still apply to Magma, Star Ascent, Mr Salim and every connected person (s.29A(j) and its Explanation I): (a) undischarged insolvent, (b) wilful defaulter, (d) convictions, (e) disqualified director, (f) SEBI bar, (g) a preferential, undervalued, extortionate or fraudulent transaction found by the AA, (i) guarantee for a CD under the Code.
+   - **Clause (g) is the live point for a promoter bid.** Any PUFE application the RP files (ss.43, 45, 50, 66) that the AA upholds against the promoter group would bar it even under s.240A. The missing records (point 5) and the related-party operational claims make that review important.
+   - **Is the CD an MSME on the relevant date?** Registration is not the end of it: the Udyam classification (investment and turnover limits, revised from 1 Apr 2025) and the date it is tested on are for the RP and the CoC to confirm. FY22-23 turnover was ₹155.62 crore.
+   - **Related-party votes and payouts:** Magma (FC) has no vote. In the plan, what Magma and Star Ascent receive as creditors, against what they pay as applicant, is for the CoC to weigh; the plan must still meet s.30(2) and reg. 38.
    - The plan must also satisfy s.30(2), and the CoC's commercial wisdom (*K. Sashidhar*, *Essar Steel*) governs approval.
-   - A foreign applicant (a Singapore PTE) brings FEMA and RBI questions on the implementation side.
+   - A foreign applicant (a Singapore PTE, held by an individual) brings FEMA and RBI questions on the implementation side: the FDI route for the CD's business, pricing, and Press Note 3 (2020) if any beneficial owner is in a country sharing a land border with India.
+   - Alternatives open to a promoter: s.12A withdrawal needs 90% of the CoC, which here means Celestial's support.
 3. **The two biggest operational claims are offshore and partly unverified.**
    - First Star (H.K.) and Star Ascent (related party, Singapore) together claim ₹190.58 crore, and ₹78.89 crore of it is still under verification a year after the ICD.
    - Operational creditors' payout under s.30(2)(b) depends on these numbers.
@@ -268,7 +272,7 @@ Each stage of this case is a test the app must pass. ✔ = built in AG Insolvenc
 | Form G and two extensions | One Form G, re-issued after the EOI window and extended again by the CoC; dates depend on an NCLT extension | EOI register, provisional and final PRA lists, objection window, re-issue and addendum tracking, CoC decision behind each change | ◐ |
 | CoC make-up | One creditor holds 86.73% of the vote; two related parties (one financial, one operational) excluded | Voting shares computed by code with related-party exclusion; flag a single-creditor majority | ◐ CoC voting |
 | Claims verification | ₹78.95 crore still under verification a year on; contingent State GST claim under appeal | Claim-by-claim status, reason for every change between versions, contingent claims tied to their appeal | ◐ |
-| Resolution applicant | Magma Capital Resources PTE Ltd: foreign, a related-party financial creditor, likely successful (per the owner) | s.29A screening with the s.240A MSME carve-out; related-party disclosure; FEMA/RBI route; plan evaluation matrix | ◐ |
+| Resolution applicant | Magma Capital Resources PTE Ltd: the promoter (ultimate holding company), foreign, a related-party financial creditor, bidding under the MSME route, likely successful (per the owner) | s.29A screening with the s.240A MSME carve-out; related-party disclosure; FEMA/RBI route; plan evaluation matrix | ◐ |
 | CIRP clock | Past 330 days | Clock with exclusions and extensions, each linked to its order | ◐ model timeline |
 | Approval | Pending | CoC vote (66%), s.30(2) compliance, Form H, s.31 application | ◐ CoC voting, Form H |
 | Correcting parties | Three suspended directors were first entered under short names, without DINs. | Let the team correct a party's name and DIN (with the change in the audit trail), and mark an entry as entered in error rather than delete it. | ✖ |
@@ -308,13 +312,15 @@ Each stage of this case is a test the app must pass. ✔ = built in AG Insolvenc
 | 21 Dec 2026 | **Sukhdev Singh** (DIN 08623180) is **no longer a director**. | The 2025 order names him as the other director "at the relevant time" (2022). When he left: see the next row. |
 | 21 Dec 2026 | **Sukhdev Singh resigned in July 2024.** | July 2024 is the month of the first CIRP (admitted 1 Jul, withdrawn 29 Jul 2024), when the board's powers were suspended under s.17. Worth recording for the case: (a) the exact date, before, during or after the first CIRP; (b) whether DIR-11/DIR-12 were filed, and by whom. The second CIRP (ICD 25 Aug 2025) began a year after he left, so he was not a suspended director in it. |
 | 21 Dec 2026 | **Board at the ICD (25 Aug 2025): the owner, N V S Mani and Arudji Kiswanto.** All three became suspended directors on admission. | All three are entered in the app as suspended directors. Each owes the s.19 duty to co-operate and the hand-over the order demanded within 15 days (books for 8 years, cloud and backup details, passwords); each may attend CoC meetings without a vote (s.24(3)(b)). Names and DINs in the next row. |
+| 21 Dec 2026 | **The owner's role:** a **professional director**, not a shareholder or promoter. | Shapes what can fairly be asked of him: knowledge of board matters from March 2024, not of the promoter group's dealings or of the 2022 transactions. |
+| 21 Dec 2026 | **Ownership:** VRC is 99.9% owned by **Star Ascent Energy Pte Ltd, Singapore**; Star Ascent is 100% owned by **Magma Capital Resources Pte Ltd**; **Mr Candra Winoto Salim** owns 100% of Magma. Magma, the promoter, is a resolution applicant under the **MSME route (s.240A)**. | See section 3.3, point 2. Can be checked against public filings: VRC's annual return (MGT-7, shareholding) and the Singapore ACRA records. Both Magma (FC) and Star Ascent (OC) were marked related parties in the claims list, which fits. |
 | 21 Dec 2026 | **DINs and correct names:** Venkata Subrahmanyam V, DIN 01029479 (the owner); **Natarajan Venkata Subramanian** (known as N V S Mani), DIN 10525710; Arudji Kiswanto, DIN 09440724. | DIN 10525710 is a recent series, consistent with appointment around 2024. The app has no way to correct or remove a party once added (see section 4, product lessons), so the first entries made under the short names need fixing. |
 
 Questions still open:
 1. How he came to be involved after Mr Krishna was removed (30 Nov 2022). *Date answered: March 2024.*
 2. His DIN; when Sukhdev Singh ceased to be a director; and who the other directors were at the ICD (25 Aug 2025). *Answered in full: Sukhdev Singh resigned in July 2024; the board at the ICD was the owner (DIN 01029479), Natarajan Venkata Subramanian (DIN 10525710) and Arudji Kiswanto (DIN 09440724).*
 3. How the hand-over to the IRP went: books for 8 years, the cloud and backup provider, passwords and the Zoho mail problem (O.S. 206/2023).
-4. Who Celestial Express, First Star (H.K.), Star Ascent Energy and Magma Capital Resources are in relation to the company, as far as he knows it from outside the CoC.
+4. Who Celestial Express and First Star (H.K.) are in relation to the company, as far as he knows it from outside the CoC. *Answered for Star Ascent and Magma: the promoter group.*
 5. Whether he received notice of CoC meetings and attended (s.24(3)(b)), and what the suspended board was asked for.
 6. What, from his side, the app would have needed to make the director's part of this process easier.
 
