@@ -304,10 +304,11 @@ Each stage of this case is a test the app must pass. ✔ = built in AG Insolvenc
 | Date given | Fact (*owner's account*) | What it means for the case |
 |---|---|---|
 | 21 Dec 2026 | He became a director of the CD in **March 2024**. | He joined about 16 months after Mr Krishna's removal (30 Nov 2022). That was during the HPL Section 9 hearings, about 4 months before the first CIRP (admitted 1 Jul 2024). So he was a director through both CIRPs, and was suspended on 1 Jul 2024 (first CIRP, withdrawn 29 Jul 2024) and again from 25 Aug 2025. The petitions and the debts themselves (2022) are older than his directorship. |
+| 21 Dec 2026 | **Sukhdev Singh** (DIN 08623180) is **no longer a director**. | The 2025 order names him as the other director "at the relevant time" (2022). When he left, and who else was on the board at the ICD, are still to be given. |
 
 Questions still open:
 1. How he came to be involved after Mr Krishna was removed (30 Nov 2022). *Date answered: March 2024.*
-2. His DIN, and the other directors at the ICD (25 Aug 2025): is Sukhdev Singh still one?
+2. His DIN; when Sukhdev Singh ceased to be a director; and who the other directors were at the ICD (25 Aug 2025). *Answered in part: Sukhdev Singh is no longer a director.*
 3. How the hand-over to the IRP went: books for 8 years, the cloud and backup provider, passwords and the Zoho mail problem (O.S. 206/2023).
 4. Who Celestial Express, First Star (H.K.), Star Ascent Energy and Magma Capital Resources are in relation to the company, as far as he knows it from outside the CoC.
 5. Whether he received notice of CoC meetings and attended (s.24(3)(b)), and what the suspended board was asked for.
