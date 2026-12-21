@@ -21,7 +21,7 @@
 
   They are kept on the Seagate at `vault/case-studies/vr-commodities/`. `manifest.tsv` there gives each file's source address, size and SHA-256. Version 4's annexures are scans with no readable text, and both public announcements are newspaper scans.
 
-**The owner's own account** (approved 21 Dec 2026). The owner, V V Subrahmanyam, is a suspended director of the CD. Facts he gives are marked *owner's account* wherever they appear, and are kept apart from the public record. Section 6 holds them.
+**The owner's own account** (approved 21 Dec 2026). The owner, Venkata Subrahmanyam V (DIN 01029479), is a suspended director of the CD. Facts he gives are marked *owner's account* wherever they appear, and are kept apart from the public record. Section 6 holds them.
 
 **Not used yet:**
 - any CoC paper.
@@ -271,6 +271,7 @@ Each stage of this case is a test the app must pass. ✔ = built in AG Insolvenc
 | Resolution applicant | Magma Capital Resources PTE Ltd: foreign, a related-party financial creditor, likely successful (per the owner) | s.29A screening with the s.240A MSME carve-out; related-party disclosure; FEMA/RBI route; plan evaluation matrix | ◐ |
 | CIRP clock | Past 330 days | Clock with exclusions and extensions, each linked to its order | ◐ model timeline |
 | Approval | Pending | CoC vote (66%), s.30(2) compliance, Form H, s.31 application | ◐ CoC voting, Form H |
+| Correcting parties | Three suspended directors were first entered under short names, without DINs. | Let the team correct a party's name and DIN (with the change in the audit trail), and mark an entry as entered in error rather than delete it. | ✖ |
 
 ---
 
@@ -306,11 +307,12 @@ Each stage of this case is a test the app must pass. ✔ = built in AG Insolvenc
 | 21 Dec 2026 | He became a director of the CD in **March 2024**. | He joined about 16 months after Mr Krishna's removal (30 Nov 2022). That was during the HPL Section 9 hearings, about 4 months before the first CIRP (admitted 1 Jul 2024). So he was a director through both CIRPs, and was suspended on 1 Jul 2024 (first CIRP, withdrawn 29 Jul 2024) and again from 25 Aug 2025. The petitions and the debts themselves (2022) are older than his directorship. |
 | 21 Dec 2026 | **Sukhdev Singh** (DIN 08623180) is **no longer a director**. | The 2025 order names him as the other director "at the relevant time" (2022). When he left: see the next row. |
 | 21 Dec 2026 | **Sukhdev Singh resigned in July 2024.** | July 2024 is the month of the first CIRP (admitted 1 Jul, withdrawn 29 Jul 2024), when the board's powers were suspended under s.17. Worth recording for the case: (a) the exact date, before, during or after the first CIRP; (b) whether DIR-11/DIR-12 were filed, and by whom. The second CIRP (ICD 25 Aug 2025) began a year after he left, so he was not a suspended director in it. |
-| 21 Dec 2026 | **Board at the ICD (25 Aug 2025): the owner, N V S Mani and Arudji Kiswanto.** All three became suspended directors on admission. | All three are entered in the app as suspended directors. Each owes the s.19 duty to co-operate and the hand-over the order demanded within 15 days (books for 8 years, cloud and backup details, passwords); each may attend CoC meetings without a vote (s.24(3)(b)). Spellings as given by the owner; DINs not yet recorded. |
+| 21 Dec 2026 | **Board at the ICD (25 Aug 2025): the owner, N V S Mani and Arudji Kiswanto.** All three became suspended directors on admission. | All three are entered in the app as suspended directors. Each owes the s.19 duty to co-operate and the hand-over the order demanded within 15 days (books for 8 years, cloud and backup details, passwords); each may attend CoC meetings without a vote (s.24(3)(b)). Names and DINs in the next row. |
+| 21 Dec 2026 | **DINs and correct names:** Venkata Subrahmanyam V, DIN 01029479 (the owner); **Natarajan Venkata Subramanian** (known as N V S Mani), DIN 10525710; Arudji Kiswanto, DIN 09440724. | DIN 10525710 is a recent series, consistent with appointment around 2024. The app has no way to correct or remove a party once added (see section 4, product lessons), so the first entries made under the short names need fixing. |
 
 Questions still open:
 1. How he came to be involved after Mr Krishna was removed (30 Nov 2022). *Date answered: March 2024.*
-2. His DIN; when Sukhdev Singh ceased to be a director; and who the other directors were at the ICD (25 Aug 2025). *Answered: Sukhdev Singh resigned in July 2024; the board at the ICD was the owner, N V S Mani and Arudji Kiswanto. Still open: DINs.*
+2. His DIN; when Sukhdev Singh ceased to be a director; and who the other directors were at the ICD (25 Aug 2025). *Answered in full: Sukhdev Singh resigned in July 2024; the board at the ICD was the owner (DIN 01029479), Natarajan Venkata Subramanian (DIN 10525710) and Arudji Kiswanto (DIN 09440724).*
 3. How the hand-over to the IRP went: books for 8 years, the cloud and backup provider, passwords and the Zoho mail problem (O.S. 206/2023).
 4. Who Celestial Express, First Star (H.K.), Star Ascent Energy and Magma Capital Resources are in relation to the company, as far as he knows it from outside the CoC.
 5. Whether he received notice of CoC meetings and attended (s.24(3)(b)), and what the suspended board was asked for.
