@@ -21,8 +21,9 @@
 
   They are kept on the Seagate at `vault/case-studies/vr-commodities/`. `manifest.tsv` there gives each file's source address, size and SHA-256. Version 4's annexures are scans with no readable text, and both public announcements are newspaper scans.
 
+**The owner's own account** (approved 21 Dec 2026). The owner, V V Subrahmanyam, is a suspended director of the CD. Facts he gives are marked *owner's account* wherever they appear, and are kept apart from the public record. Section 6 holds them.
+
 **Not used yet:**
-- the owner's own knowledge as a suspended director;
 - any CoC paper.
 
 Nothing confidential to the CoC is used: no resolution plan, valuation or bid terms. Magma Capital Resources Pte Ltd is named only because the owner told us it is a resolution applicant.
@@ -281,13 +282,28 @@ Each stage of this case is a test the app must pass. ✔ = built in AG Insolvenc
 
    OCR would recover both if needed.
 2. **Orders after admission (the biggest gap):** extensions of time, any s.12A or withdrawal attempt, any application by HPL or the suspended board. Not on IBBI; the NCLT Amaravati cause list or the RP has them.
-3. **The owner's role.** The owner is a suspended director. That means:
+3. **The owner's role (decided 21 Dec 2026).** He is recorded in the app as a suspended director. As one, he has:
    - a right to notice of CoC meetings and to attend without voting (s.24(3)(b));
    - the duty to co-operate (s.19);
    - personal exposure if PUFE findings follow.
 
-   The case study should say which of these the owner wants recorded.
+   His own account goes in section 6.
 4. **Where the case is built:** as a document only (this file), as a case in the AG Insolvency app, or later in AGCSCM. The owner's decision of 15 Dec 2026 moves the pilot case to AGCSCM after merge stage 2.
 5. **Who Celestial Express Limited is.** It holds 86.73% of the CoC vote. Its standing, and any link to other parties, is not in the public papers.
 6. **The first Form G's own date**, and whether any EOI came in by 8 Nov 2025. The papers read show only that the CoC re-issued it on 27 Nov 2025.
 7. **First CIRP's IRP, process-specific address:** c/o Ancoraa Resolution Pvt Ltd, Navi Mumbai (from the IBBI announcement list). Kept for completeness.
+
+---
+
+## 6. The owner's account (suspended director)
+
+*To be filled from the owner's own knowledge. Each fact is marked with the date he gave it. Nothing confidential to the CoC goes here: no resolution plan, valuation or bid terms.*
+
+Questions to start with:
+1. When he became a director, and how he came to be involved after Mr Krishna was removed (30 Nov 2022).
+2. His DIN, and the other directors at the ICD (25 Aug 2025): is Sukhdev Singh still one?
+3. How the hand-over to the IRP went: books for 8 years, the cloud and backup provider, passwords and the Zoho mail problem (O.S. 206/2023).
+4. Who Celestial Express, First Star (H.K.), Star Ascent Energy and Magma Capital Resources are in relation to the company, as far as he knows it from outside the CoC.
+5. Whether he received notice of CoC meetings and attended (s.24(3)(b)), and what the suspended board was asked for.
+6. What, from his side, the app would have needed to make the director's part of this process easier.
+
