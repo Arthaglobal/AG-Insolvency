@@ -1,0 +1,293 @@
+# Case study: VR Commodities Private Limited (CIRP)
+
+**Status:** draft from the public record. Started 20 December 2026 at the owner's request; IBBI PDFs added 21 December 2026.
+**For:** AG Insolvency's own use, as the worked case that the product must handle from start to finish.
+
+**Sources used so far.** Everything here comes from public sources:
+- the two NCLT Amaravati orders already in our case-law library, read from their stored text:
+  - 1 July 2024, C.P.(IB) 22/7/AMR/2023;
+  - 25 August 2025, RCP(IB) 13/9/AMR/2024;
+- IBBI's pages for CIN U52100AP2019PTC113509, read on 19 December 2026:
+  - Details about CD;
+  - Public Announcement;
+  - Claims;
+  - Invitation for Resolution Plan;
+  - Orders;
+  - Auction Notice;
+- the 59 public PDFs behind those pages, downloaded with the owner's OK on 21 December 2026:
+  - 2 public announcements;
+  - the Form G, its re-issue and its addendum;
+  - all 6 claims lists, each with its annexures.
+
+  They are kept on the Seagate at `vault/case-studies/vr-commodities/`. `manifest.tsv` there gives each file's source address, size and SHA-256. Version 4's annexures are scans with no readable text, and both public announcements are newspaper scans.
+
+**Not used yet:**
+- the owner's own knowledge as a suspended director;
+- any CoC paper.
+
+Nothing confidential to the CoC is used: no resolution plan, valuation or bid terms. Magma Capital Resources Pte Ltd is named only because the owner told us it is a resolution applicant.
+
+Dates marked *computed* were worked out by date arithmetic from the admission date. They are not taken from a filing, and the owner should confirm them.
+
+---
+
+## 1. The company
+
+| | |
+|---|---|
+| Name | VR Commodities Private Limited ("VRC", the CD) |
+| CIN | U52100AP2019PTC113509 |
+| Incorporated | 26 November 2019, Companies Act 2013 |
+| PAN | AAHCV1924G (Form G) |
+| Registered office | 9-30-4, Balaji Nagar, Siripuram, Visakhapatnam 530003 (in the orders). The Form G of Nov 2025 gives Sy No. 133/7, Sri Shirdi Sai Veterinary Colony, Hanumanthwaka, Plot 166, Visalakshi Nagar, Visakhapatnam 530040, with the books kept at Kautilya Complex, Somajiguda, Hyderabad |
+| MSME | **Registered: UDYAM-AP-10-0006927** (Form G). This matters for s.240A: clauses (c) and (h) of s.29A do not apply to resolution applicants for an MSME |
+| Turnover | FY 2022-23: ₹15,562.44 lakh (about ₹155.6 crore). FY 2023-24: ₹95.74 lakh (audited figures as stated in Form G). Trading only; no plant |
+| Business | Import and trading of coal, mainly Indonesian non-coking thermal/steam coal |
+| Directors named in the orders | **Nanchariya Shivarama Krishna Pulakanam**: the sole Indian-resident director, "President Director", in day-to-day control until November 2022. He was removed by a board resolution of 30 November 2022, which the CD says shareholders holding 99.99% supported. **Sukhdev Singh** (DIN 08623180) operated from Singapore. New directors were inducted after November 2022. |
+| Adjudicating Authority | NCLT, Amaravati Bench (at Mangalagiri) |
+
+What the CD's own pleadings say about management:
+- Mr Krishna ran the company alone, took loans in its name and diverted funds to entities he owned.
+- He kept admin control of the company's Zoho mail server, and a separate restricted server.
+- The new board says it lost access to the company's emails. It filed O.S. 206/2023 before the Senior Civil Court, Visakhapatnam, on 14 June 2023 to recover them.
+
+These are allegations by the CD. NCLT did not decide them.
+
+---
+
+## 2. Two insolvency proceedings, one company
+
+The CD has been admitted into CIRP **twice**.
+
+### 2.1 First CIRP: Section 7, Chennai lenders (admitted 1 July 2024, withdrawn 29 July 2024)
+
+**Case.** C.P.(IB) 22/7/AMR/2023: M/s Ashok Kumar Jain HUF and 9 others v. VR Commodities. Coram: Rajeev Bhardwaj (J) and Sanjay Puri (T).
+
+**The debt.** Ten Chennai lenders lent ₹3.35 crore on promissory notes for five months from 4 July 2022, at 1.75–2.30% a month:
+- Interest for the five months was deducted upfront, so only ₹3,01,31,250 actually reached the CD.
+- ₹46 lakh was repaid.
+- The claim was ₹2,89,00,000 principal plus ₹4,23,622 later interest, a total of **₹2,93,23,622**.
+
+**The CD's defences:**
+1. The money was advance for coal, not a loan. Coal worth ₹1,61,90,991 had been supplied, but invoiced to S.C. Shah Enterprises, which is not a party.
+2. After adjusting for that, less than ₹1 crore was due (₹93,40,259), below the Section 4 threshold.
+3. The promissory notes were invalid because the Articles need two directors' signatures, and only one signed.
+4. The CD is solvent, and the petition was really a recovery action.
+
+**NCLT's findings:**
+- **No agreement for advances was shown,** and supplies to a third party cannot reduce this debt.
+- **Indoor management:** the CD admittedly received and used ₹3.01 crore, so a single signature does not help it.
+- **The CD's letter of 4 July 2022** acknowledged a ₹6.40 crore "loan" from the lenders' syndicate.
+- **No proof of solvency** was given.
+- **Result:** ₹2,93,23,622 is in default and the petition is admitted.
+
+**What the order directed:**
+- IRP **Yannamsetti Muralikrishna** (IBBI/IPA-001/IP-P-02526/2021-2022/13884) to make the public announcement within 3 days;
+- moratorium under Section 14;
+- the applicants to pay ₹2 lakh towards IRP fees and costs.
+
+**What followed:**
+- **Public announcement:** issued 6 July 2024, with claims due by 18 July 2024.
+- **Claims:** list version 1 dated 18 July 2024.
+- **Withdrawal:** IA 270/2024 was filed on 20 July 2024, with the consent of all the financial creditors, to withdraw under **Section 12A**. NCLT allowed it on 29 July 2024, subject to ₹1 lakh costs to Bharatkosh. The costs were paid on 2 August 2024.
+- **Length:** the first CIRP lasted 28 days.
+
+### 2.2 Second CIRP: Section 9, Haldia Petrochemicals (admitted 25 August 2025; running)
+
+**Case.**
+- Filed as CP(IB) 116/9/AMR/2022, Haldia Petrochemicals Ltd v. VR Commodities, on 1 November 2022. The order also mentions 28 October 2022.
+- Restored and renumbered as **RCP(IB) 13/9/AMR/2024**.
+- Coram: Kishore Vemulapalli (J) and Umesh Kumar Shukla (T).
+- Counsel: Mainak Bose, Senior Advocate, for HPL; Y. Suryanarayana for the CD.
+
+**How it got there.**
+
+| Date | Event |
+|---|---|
+| 14 Feb 2022 | Supply agreement between HPL and VRC, later amended, covering the 1st PO |
+| 22 Feb 2022 | 1st PO, No. 3052095: 25,000 MT at ₹7,600/MT (about ₹19 crore). VRC says it shipped about ₹22.6 crore on 6 Mar 2022 |
+| 20 Apr 2022 | 2nd PO, No. 3052401: 25,000 MT at ₹9,355/MT = **₹20,13,09,500**. Payment terms: 30% advance, 50% by usance LC, 20% after the discharge-port quality report. Delivery due by 4 May 2022 |
+| 22 Apr 2022 | HPL pays a 30% advance of ₹6,03,92,850, or ₹6,03,37,457.15 after TDS under s.194Q |
+| 30 May and 13 Jun 2022 | HPL demands supply or a refund |
+| 15 Jun 2022 | Email from VRC (Mr Krishna): "We are going to finish the shipment in coming month" |
+| 20 Jun 2022 | Date of default as stated in Form 5: "expiry of 10 days from receipt of the demand notice". The order also dates the Form 3 notice 20 Jul 2022, so the two dates do not fit; to be checked against the petition |
+| 20 Jul 2022 | Section 8 demand notice in Form 3. The registered post came back "REFUSED"; the email was delivered |
+| 5 Aug 2022 | VRC email asks HPL not to start action and promises supply by August 2022 |
+| 1 Nov 2022 | Section 9 petition filed for **₹6,03,37,457.15** |
+| 24 Feb 2023 | VRC's reply |
+| 3 Apr 2023 | HPL's rejoinder |
+| 13 Apr 2023 | IA 168/2023: VRC asks to file more documents (the amendment agreement, financial statements, ledger, invoices) |
+| 21 Jul and 16 Aug 2023 | VRC says it will refund after reconciliation or supply the coal; the parties try to settle |
+| 25 Aug 2023 | Settlement fails |
+| 22 Apr 2024 | Heard; written notes directed |
+| 1 May 2024 | IA 164/2024: more documents (an SGS joint stack-sampling report dated 20 Apr 2022, the O.S. 206/2023 status) and the mismanagement story |
+| 1 Jul 2024 | Because the CD was already in CIRP under the Section 7 case, CP 116/2022 is disposed of, with liberty |
+| 13 Nov 2024 | HPL's restoration application, RA 18/2024, is allowed after the first CIRP was withdrawn; the petition is renumbered RCP 13/2024 |
+| 19 Mar to 7 Apr 2025 | The Section 9(3)(b) affidavit (no notice of dispute received) was missing; HPL files it on 7 Apr 2025 |
+| 9 Apr 2025 | Bench narrows the case to two questions: (i) can the 2nd-PO advance be adjusted against 1st-PO dues; (ii) is anything due under the 1st PO |
+| 5–7 May 2025 | HPL relies on s.59 of the Contract Act (appropriation of payments). VRC asks for two days to prove a pre-existing dispute, then reports that it cannot trace the document |
+| 11 Jun 2025 | Reserved |
+| **25 Aug 2025** | **Admitted.** IAs 168/2023 and 164/2024 are allowed (additional documents taken on record) |
+
+**Issues decided on 25 August 2025:**
+1. **Additional documents:** allowed, relying on *Dena Bank v. C. Shivakumar Reddy* (SC, CA 1650/2020): no bar on extra documents at the court's discretion.
+2. **Limitation:** default 20 Jun 2022 and filing 1 Nov 2022, so within time.
+3. **Service of the demand notice:** registered post was "refused" and the email was delivered, so service is deemed effected.
+4. **Pre-existing dispute:** none.
+   - The 14 Feb 2022 agreement and its amendment cover only the 1st PO; clause 2 caps the quantity at 25,000 MT ± 10%, which was already supplied.
+   - The amendment refers to PO 3052095 only.
+   - The emails of 15 Jun 2022 and the settlement talks in 2023 acknowledge the debt.
+   - HPL's s.9(3)(b) affidavit shows no notice of dispute.
+   - VRC could not produce proof of a dispute.
+5. **Application complete:** admitted under Section 9.
+
+The CD's other points, set out in its pleadings and **not accepted**:
+- the claim was abuse for recovery (*Mobilox v. Kirusa*, (2018) 1 SCC 353; *K. Kishan v. Vijay Nirman*, (2018) 17 SCC 662);
+- the company is solvent and a going concern;
+- *Binani*, *Agarwal Veneers*;
+- the petition was malicious under s.65.
+
+**What the order directed:**
+- **IRP:** **Chaitanya Kiran Immaneni** (IBBI/IPA-002/IP-NO1257/2023-2024/14280; ICSI IIP; AFA AA2/14280/02/300626/203886; Vijayawada; linked to Sankalp Restructuring Pvt Ltd). He was chosen from IBBI's panel for Jul–Dec 2025, because HPL had proposed no name.
+- **Management and records:**
+  - the board stands suspended and the IRP takes custody of the company's assets;
+  - audited financial statements as at the CIRP date are to be prepared;
+  - valuation must cover all assets in those statements.
+- **Notices and books:**
+  - individual notice to every creditor under reg. 6A;
+  - the suspended directors must hand over 8 years of books, details of the cloud and backup service provider (Companies (Accounts) Rules r.3(5)–(6)), all user IDs and passwords, and audit-trail compliance, **within 15 days**;
+  - the statutory auditor must hand over 3 years' audit records within 15 days.
+- **Enforcement:** police help and digital forensic experts if the suspended board does not co-operate.
+- **Reporting:**
+  - constitute the CoC within 30 days and hold the first meeting within 7 days after that;
+  - notify the statutory departments (IT, GST, PF);
+  - a progress report to NCLT every fortnight;
+  - a status report after a month that names any non-compliance.
+- **Costs:** ₹4 lakh from the applicant towards CIRP costs.
+
+---
+
+## 3. The CIRP as IBBI shows it (second CIRP)
+
+### 3.1 Timeline
+
+| Date | Event | Source |
+|---|---|---|
+| 25 Aug 2025 | Insolvency commencement date (ICD) | Order; IBBI |
+| 29 Aug 2025 | Public announcement; claims due by **9 Sep 2025** (the order allowed 3 days, so it was due on 28 Aug, *computed*) | IBBI |
+| 9–10 Sep 2025 | Nearly all claims filed: ICICI, the financial creditors, First Star, Star Ascent, HPL and the GST departments | Claims annexures |
+| 19 Sep 2025 | Claims list v2: 30 claims, ₹78.64 crore admitted, ₹195.18 crore under verification | Claims v2 |
+| 24 Sep 2025 | CoC constitution report due (30 days from appointment) | *computed* |
+| before 8 Nov 2025 | **Form G** issued (exact date not on the papers read). EOI by 8 Nov; provisional list of PRAs 18 Nov; objections 23 Nov; final list 3 Dec; information memorandum 8 Dec; plans by 7 Jan 2026 | Form G of 27 Nov 2025, "original dates" |
+| 10 Nov 2025 | Claims list v3: ₹84.78 crore admitted | Claims v3 |
+| 24 Nov 2025 | Sahaj Vishwas Urja Pvt Ltd files a claim of ₹2.26 crore, later not admitted | Claims v6 |
+| 27 Nov 2025 | **Form G re-issued** (reg. 36A(1) and (4A)). EOI by 27 Dec 2025; provisional 6 Jan 2026; objections 11 Jan; final 21 Jan; IM 26 Jan; plans by **25 Feb 2026**. The RP's note: "CIRP period … set to expire on 21/02/2026", so the timelines depend on an NCLT extension | Form G |
+| 26 Dec 2025 | **4th CoC meeting** extends the EOI deadline by 3 weeks at PRAs' request. PRAs who already sent an EOI need not resend | Addendum of 28 Dec 2025 |
+| 28 Dec 2025 | **Addendum:** EOI by 17 Jan 2026; provisional 27 Jan; objections 1 Feb; final 11 Feb; IM 16 Feb; plans by **18 Mar 2026** | Addendum |
+| 21 Feb 2026 | 180 days end (the RP's date agrees with ours) | Form G; *computed* |
+| 30 Apr 2026 | Claims list v4: ₹169.23 crore admitted | Claims v4 |
+| 28 May 2026 | Claims list v5: ₹191.70 crore admitted; under verification falls to ₹78.95 crore | Claims v5 |
+| 1 Jun 2026 | Income Tax (TDS) files a claim of ₹1.10 crore | Claims v6 |
+| 30 Jun 2026 | The RP's Authorisation for Assignment (AFA) runs out ("valid up to 30/06/2026"); renewal not shown | Addendum |
+| 21 Jul 2026 | 330 days end, the outer limit under s.12(3) | *computed* |
+| 24 Aug 2026 | Claims list v6, the latest | Claims v6 |
+| 19 Dec 2026 | Still running on IBBI, day 482 from the ICD. No auction notice. IBBI lists no NCLT order after admission | IBBI |
+
+The IBBI page's three "invitation" rows are therefore **one Form G with two extensions**, not three separate invitations. The columns hold the EOI deadline, the provisional list date and the objections deadline.
+
+### 3.2 Creditors (claims list v6, 24 Aug 2026)
+
+| Class | Claims | Claimed (₹) | Admitted (₹) | Share of admitted | Notes |
+|---|---|---|---|---|---|
+| Secured financial creditor: **ICICI Bank** | 1 | 2,35,24,481 | 2,35,24,481 | 1.22% | **CoC vote 3.70%** |
+| Unsecured financial creditors | 23 | 69,21,24,476 | 69,20,71,696 | 35.90% | CoC vote 96.30% in total; ₹52,780 not admitted |
+| Operational: employee | 1 | 13,77,000 | 13,77,000 | 0.07% | Provisionally admitted |
+| Operational: government dues (ESIC, CGST, State GST, TDS, Karnataka commercial tax) | 5 | 7,39,25,476 | 3,37,48,805 | 1.75% | State GST ₹3.89 crore is contingent on the CD's appeal |
+| Operational: others | 4 | 198,88,11,934 | 117,73,21,821 | 61.06% | ₹78.89 crore under verification; ₹2.26 crore not admitted |
+| **Total** | **34** | **277,97,63,367** | **192,80,43,803** | 100% | Under verification ₹78.95 crore; contingent ₹3.89 crore |
+
+**The financial creditors, who form the CoC:**
+- **Celestial Express Limited:** ₹55,09,67,450 admitted, **86.73% of the vote**. It alone passes any resolution that needs 66%.
+- **Magma Capital Resources PTE Limited:** ₹8,03,10,040 admitted, **marked a related party, so it has no vote** (proviso to s.21(2)). It claimed ₹13.14 crore in v2.
+- **ICICI Bank:** 3.70%.
+- **21 other financial creditors** (individuals, HUFs and small firms, among them the ten Chennai lenders of the first CIRP): between 0.18% and 0.90% each. In v2 their claims were partly admitted or wholly "under verification"; by v6 they are admitted in full.
+- The voting shares add up to 100% without Magma: 86.73 + 3.70 + 9.57.
+
+**The operational creditors** (no vote while financial creditors exist):
+- **First Star (H.K.) Limited:** claimed ₹138.80 crore, admitted ₹89.37 crore, ₹49.43 crore under verification.
+- **Star Ascent Energy PTE Limited:** claimed ₹51.78 crore, admitted ₹22.32 crore "as per the audited books submitted by the suspended management", ₹29.46 crore under verification. **Marked a related party.**
+- **Haldia Petrochemicals:** ₹6,03,92,850 claimed and admitted, the full advance before TDS.
+- **Sahaj Vishwas Urja Pvt Ltd:** ₹2.26 crore, not admitted.
+
+**How the list moved:**
+
+| Version | Date | Claims | Admitted (₹ crore) | Under verification (₹ crore) |
+|---|---|---|---|---|
+| v1 (first CIRP) | 18 Jul 2024 | 4 | 0 | 150.59 |
+| v2 | 19 Sep 2025 | 30 | 78.64 | 195.18 |
+| v3 | 10 Nov 2025 | 31 | 84.78 | 190.81 |
+| v4 | 30 Apr 2026 | 32 | 169.23 | 101.41 |
+| v5 | 28 May 2026 | 32 | 191.70 | 78.95 |
+| v6 | 24 Aug 2026 | 34 | 192.80 | 78.95 |
+
+### 3.3 Points the record raises (for the owner's judgement, not conclusions)
+
+1. **One creditor decides.**
+   - Celestial Express holds 86.73% of the vote, so every CoC decision is in practice its decision. That covers extensions, Form G terms, the evaluation matrix and plan approval.
+   - The public record does not show who Celestial is, or whether it is linked to any party.
+2. **The likely winner is a related-party creditor.** Magma is both a financial creditor marked "related party" and, per the owner, a resolution applicant.
+   - A related party may not vote in the CoC (s.21(2) proviso; *Phoenix ARC v. Spade Financial*, SC 2021).
+   - Related-party status does not by itself bar a resolution applicant; s.29A decides that.
+   - Because the CD is a registered MSME, **s.240A** switches off s.29A(c) (NPA-linked persons) and (h) (guarantors). The other clauses still apply.
+   - The plan must also satisfy s.30(2), and the CoC's commercial wisdom (*K. Sashidhar*, *Essar Steel*) governs approval.
+   - A foreign applicant (a Singapore PTE) brings FEMA and RBI questions on the implementation side.
+3. **The two biggest operational claims are offshore and partly unverified.**
+   - First Star (H.K.) and Star Ascent (related party, Singapore) together claim ₹190.58 crore, and ₹78.89 crore of it is still under verification a year after the ICD.
+   - Operational creditors' payout under s.30(2)(b) depends on these numbers.
+4. **The clock.**
+   - 180 days ended 21 Feb 2026 and 330 days on 21 Jul 2026, yet the process is at day 482.
+   - Extensions and exclusions must exist as NCLT orders; none is on IBBI or in our library.
+   - The RP's AFA also lapsed on 30 Jun 2026 unless renewed.
+5. **Missing records.** The suspended management's mail server is with the ousted director (O.S. 206/2023). The admission order expressly lets the IRP use police help and forensic experts. This bears on PUFE review (ss.43, 45, 50, 66) and on the information memorandum.
+
+---
+
+## 4. What this case teaches the product
+
+Each stage of this case is a test the app must pass. ✔ = built in AG Insolvency today; ◐ = partly built; ✖ = not built.
+
+| Stage | What happened here | What the app must do | Today |
+|---|---|---|---|
+| Pre-admission defence | The CD argued pre-existing dispute, set-off across two POs, demand notice not served, abuse for recovery | Section 9 reply research: issue map, Supreme Court first (the Section 9 pilot) | ◐ pilot steps 1–3 |
+| Two petitions against one CD | The Section 9 case was parked while the Section 7 CIRP ran, then restored after the s.12A withdrawal | Case history across proceedings; link the restored petition to the old number | ✖ |
+| Admission | Order with 14 directions and deadlines (15 days for books, 30 days for the CoC, fortnightly reports) | Read the admission order and turn each direction into a dated action for the IRP | ◐ IBBI look-up, milestones |
+| Public announcement and claims | Six versions of the claims list across two IRPs | Claims register with versions and the reason for each change | ◐ |
+| Suspended board's duties | Books for 8 years, cloud provider details, passwords, audit trail; police help if refused | Suspended-director checklist and handover log | ◐ handover |
+| Lost records | Mail server held by an ousted director; civil suit pending | Record gaps in the information memorandum; PUFE look-back flags (s.43, 45, 50, 66) | ◐ PUFE look-backs |
+| Form G and two extensions | One Form G, re-issued after the EOI window and extended again by the CoC; dates depend on an NCLT extension | EOI register, provisional and final PRA lists, objection window, re-issue and addendum tracking, CoC decision behind each change | ◐ |
+| CoC make-up | One creditor holds 86.73% of the vote; two related parties (one financial, one operational) excluded | Voting shares computed by code with related-party exclusion; flag a single-creditor majority | ◐ CoC voting |
+| Claims verification | ₹78.95 crore still under verification a year on; contingent State GST claim under appeal | Claim-by-claim status, reason for every change between versions, contingent claims tied to their appeal | ◐ |
+| Resolution applicant | Magma Capital Resources PTE Ltd: foreign, a related-party financial creditor, likely successful (per the owner) | s.29A screening with the s.240A MSME carve-out; related-party disclosure; FEMA/RBI route; plan evaluation matrix | ◐ |
+| CIRP clock | Past 330 days | Clock with exclusions and extensions, each linked to its order | ◐ model timeline |
+| Approval | Pending | CoC vote (66%), s.30(2) compliance, Form H, s.31 application | ◐ CoC voting, Form H |
+
+---
+
+## 5. Open points
+
+1. **IBBI PDFs: done, 21 Dec 2026.** 59 files were read. Still unread:
+   - the text of the two public announcements (newspaper scans);
+   - claims version 4's annexures (scans).
+
+   OCR would recover both if needed.
+2. **Orders after admission (the biggest gap):** extensions of time, any s.12A or withdrawal attempt, any application by HPL or the suspended board. Not on IBBI; the NCLT Amaravati cause list or the RP has them.
+3. **The owner's role.** The owner is a suspended director. That means:
+   - a right to notice of CoC meetings and to attend without voting (s.24(3)(b));
+   - the duty to co-operate (s.19);
+   - personal exposure if PUFE findings follow.
+
+   The case study should say which of these the owner wants recorded.
+4. **Where the case is built:** as a document only (this file), as a case in the AG Insolvency app, or later in AGCSCM. The owner's decision of 15 Dec 2026 moves the pilot case to AGCSCM after merge stage 2.
+5. **Who Celestial Express Limited is.** It holds 86.73% of the CoC vote. Its standing, and any link to other parties, is not in the public papers.
+6. **The first Form G's own date**, and whether any EOI came in by 8 Nov 2025. The papers read show only that the CoC re-issued it on 27 Nov 2025.
+7. **First CIRP's IRP, process-specific address:** c/o Ancoraa Resolution Pvt Ltd, Navi Mumbai (from the IBBI announcement list). Kept for completeness.

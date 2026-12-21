@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19",
+ "updated": "2026-12-21",
  "milestones": [
   {
    "key": "M1",
@@ -625,6 +625,19 @@
    "rev": 2
   },
   {
+   "key": "pm-case-study-vrc",
+   "title": "Case study: VR Commodities Private Limited (real CIRP, public record), in a document and in the app",
+   "milestone": null,
+   "status": "IN_PROGRESS",
+   "area": "Pilot",
+   "kind": "FEATURE",
+   "priority": "P1",
+   "owner": "CLAUDE",
+   "detail": "Owner decision 19-21 Dec 2026: build the VRC CIRP (NCLT Amaravati RCP(IB) 13/9/AMR/2024, ICD 25.08.2025, RP Chaitanya Kiran Immaneni; Magma Capital Resources PTE Ltd likely successful applicant) as our worked case. Public record only so far: 2 NCLT orders from the library and 59 IBBI PDFs (Seagate vault/case-studies/vr-commodities, manifest with SHA-256). Document docs/case-studies/vr-commodities-cirp.md. In the app (agi) on 21 Dec 2026 as case CASE-STUDY-VRC (e66a2958), opened by VRC Insolvency (test) as Coordinator, not as RP; 7 proceedings, 37 parties, IBBI look-up linked. Not entered: appointments (need the IP's own login), creditor register (needs creditor emails), extension orders (none found). Waiting for Venkat: whether to add his own account as suspended director. Note: this is real (public) data in the development database, by the owner's choice, against the earlier test-data-only rule (AGI-039); it moves to AGCSCM with stage 3.",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
    "key": "pm-caselaw-rights",
    "title": "Decide with counsel whether full orders may be kept, tagged and shown to outside subscribers",
    "milestone": "M4",
@@ -956,6 +969,10 @@
   {
    "date": "2026-12-16",
    "text": "Branches claude/pre-testing-b40bdb (4d8c7ce) and claude/s9-pilot-de911b (3aab87a) merged into main with the owner's approval; 319 API tests pass; agi and main both at 14 migrations. AGI_MACHINE=development set on this PC. 1,549 damaged NCLT PDFs found (pm-library-damaged, AGI-046)."
+  },
+  {
+   "date": "2026-12-21",
+   "text": "VR Commodities case study built from the public record (2 NCLT orders, 59 IBBI PDFs) and entered in the app as CASE-STUDY-VRC at the owner's direction (pm-case-study-vrc)."
   }
  ]
 }
