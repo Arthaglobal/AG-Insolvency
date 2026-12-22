@@ -6,6 +6,7 @@ import { CaseApi } from '../../lib/case-api';
 import { CaseOverview } from '../../lib/types';
 import { ErrorBanner, Field, useToast, when } from '../ui';
 import { LodgedView, VIEW_STATUS } from './ComplianceTab';
+import { MarketingRounds } from './MarketingTab';
 
 /** Views and objections lodged by directors for the minutes; the RP records whether each is minuted. */
 function LodgedViews({ api, canDecide }: { api: CaseApi; canDecide: boolean }) {
@@ -51,11 +52,13 @@ function LodgedViews({ api, canDecide }: { api: CaseApi; canDecide: boolean }) {
  */
 export function DirectorsTeamTab({ api, data }: { api: CaseApi; data: CaseOverview }) {
   const canDecide = data.actingAs.isAppointed || (data.actingAs.capacity === 'COORDINATOR' && (data.actingAs.rights?.maker ?? []).includes('MINUTES'));
+  const canKeep = data.actingAs.isAppointed || (data.actingAs.rights?.maker ?? []).includes('CASE');
   return (
     <section className="view">
       <h2 style={{ marginTop: 0 }}>Suspended directors</h2>
       <p className="note">What directors lodge with you, and what they see of the process. Directors never see valuations, plan contents or bid terms (reg. 35(2)).</p>
       <LodgedViews api={api} canDecide={canDecide} />
+      <MarketingRounds api={api} canEdit={canKeep && data.case.status === 'ACTIVE'} />
     </section>
   );
 }

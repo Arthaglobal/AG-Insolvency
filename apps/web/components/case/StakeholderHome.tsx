@@ -8,6 +8,7 @@ import { onDate } from '../ui';
 /** One line per section, by the capacity the person acts in. */
 const LINES: Record<string, Record<string, string>> = {
   SUSPENDED_DIRECTOR: {
+    marketing: 'The sale process as dates: Form G and re-issues, EOIs, applicant lists, plan dates, the CoC vote. No values or plan contents.',
     compliance: 'Each statutory step with due date, date done and evidence; deviations in plain words; your views for the minutes.',
     nclt: 'The CP and every IA: who filed it, against whom, next date, orders and appeal dates; alerts when one names you.',
     notices: 'Every CoC notice, agenda, paper and minutes sent to you, and documents shared with you: what arrived when, what is unread; acknowledge receipt.',
@@ -38,6 +39,7 @@ const LINES: Record<string, Record<string, string>> = {
     directory: 'RP and office, creditors, directors; your own details.',
   },
   COUNSEL: {
+    marketing: 'Form G rounds, EOIs, applicant lists, plan dates and the CoC vote (no confidential content).',
     compliance: 'Statutory steps, due and done, with deviations; views lodged for the CoC minutes.',
     nclt: 'IA register with next dates, orders and s.61 appeal dates; alerts when an IA names your client.',
     notices: 'Notices, papers and minutes received on the case, with your own read and acknowledgement marks.',

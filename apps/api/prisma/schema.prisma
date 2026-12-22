@@ -1222,6 +1222,32 @@ model DirectorMinutesView {
   @@map("director_minutes_views")
 }
 
+/// One issue of Form G (the invitation for expressions of interest) and the dates that follow it, as
+/// milestones a suspended director may see (no values, names or plan contents). A re-issue is a new round.
+model MarketingRound {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId            String    @map("case_id") @db.Uuid
+  /// 1 for the first Form G, 2 for the first re-issue, and so on.
+  seq               Int
+  formGIssuedOn     DateTime  @map("form_g_issued_on") @db.Date
+  eoiLastDate       DateTime? @map("eoi_last_date") @db.Date
+  eoiCount          Int?      @map("eoi_count")
+  provisionalListOn DateTime? @map("provisional_list_on") @db.Date
+  finalListOn       DateTime? @map("final_list_on") @db.Date
+  rfrpIssuedOn      DateTime? @map("rfrp_issued_on") @db.Date
+  plansDueOn        DateTime? @map("plans_due_on") @db.Date
+  /// Each change of the last date for plans: [{ from, to, changedOn, reason }].
+  plansDueHistory   Json      @default("[]") @map("plans_due_history")
+  /// Why Form G was re-issued (for a re-issue).
+  reason            String?
+  createdById       String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([caseId, seq])
+  @@map("marketing_rounds")
+}
+
 enum PlanStatus {
   RECEIVED
   COMPLIANT
