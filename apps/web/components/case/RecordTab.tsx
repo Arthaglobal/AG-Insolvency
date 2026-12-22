@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../../lib/api';
 import { CaseApi } from '../../lib/case-api';
+import { datesIn } from '../../lib/format';
 import { ErrorBanner, Field, onDate, useToast } from '../ui';
 
 interface Span { from: string; to: string }
@@ -28,7 +29,7 @@ export function LookbackTable({ d }: { d: DirectorRecordData }) {
     <div className="table-wrap"><table className="reg plain">
       <thead><tr><th>Provision</th><th>With others</th><th>With related parties (including you)</th><th>Your tenure inside</th></tr></thead>
       <tbody>{d.lookback.map((w) => (
-        <tr key={w.section}><td><b>{w.title}</b> <span className="small">{w.ref}</span><div className="small">{w.text}</div></td><td>{w.noFixedWindow ? 'No fixed window' : span(w.others)}</td><td>{w.noFixedWindow ? 'No fixed window' : span(w.related)}</td><td>{d.tenure ? span(w.tenureInside) : 'Record your tenure'}</td></tr>
+        <tr key={w.section}><td><b>{w.title}</b> <span className="small">{w.ref}</span><div className="small">{datesIn(w.text)}</div></td><td>{w.noFixedWindow ? 'No fixed window' : span(w.others)}</td><td>{w.noFixedWindow ? 'No fixed window' : span(w.related)}</td><td>{d.tenure ? span(w.tenureInside) : 'Record your tenure'}</td></tr>
       ))}</tbody>
     </table></div>
   );
@@ -62,8 +63,8 @@ export function RecordTab({ api }: { api: CaseApi }) {
       {(d.replyAlerts.length > 0 || d.unregistered.length > 0) && (
         <div className="card" style={{ borderLeft: '3px solid var(--bad)' }}>
           <h3 style={{ marginTop: 0 }}>Applications that name you</h3>
-          {d.replyAlerts.map((a, i) => <div key={i} className="small"><b>{a.title}</b>: {a.text}{a.daysLeft !== null ? ` (${a.daysLeft >= 0 ? `${a.daysLeft} days left` : `${-a.daysLeft} days ago`})` : ''}</div>)}
-          {d.unregistered.map((u) => <div key={u.transactionId} className="small">{u.text}</div>)}
+          {d.replyAlerts.map((a, i) => <div key={i} className="small"><b>{datesIn(a.title)}</b>: {datesIn(a.text)}{a.daysLeft !== null ? ` (${a.daysLeft >= 0 ? `${a.daysLeft} days left` : `${-a.daysLeft} days ago`})` : ''}</div>)}
+          {d.unregistered.map((u) => <div key={u.transactionId} className="small">{datesIn(u.text)}</div>)}
         </div>
       )}
 
@@ -84,7 +85,7 @@ export function RecordTab({ api }: { api: CaseApi }) {
       {d.transactions.length > 0 && (
         <>
           <h4>Transactions that concern you</h4>
-          <div className="list">{d.transactions.map((t) => <div key={t.id} className="list-row" style={{ display: 'block' }}><b>{t.kindLabel}</b> · {t.counterparty}{t.transactionOn ? ` · ${onDate(t.transactionOn)}` : ''} <span className={`chip ${t.inside ? 'late' : 'DRAFT'}`}>{t.inside === null ? 'date unknown' : t.inside ? 'inside the window' : 'outside the window'}</span><div className="small">{t.text}</div></div>)}</div>
+          <div className="list">{d.transactions.map((t) => <div key={t.id} className="list-row" style={{ display: 'block' }}><b>{t.kindLabel}</b> · {t.counterparty}{t.transactionOn ? ` · ${onDate(t.transactionOn)}` : ''} <span className={`chip ${t.inside ? 'late' : 'DRAFT'}`}>{t.inside === null ? 'date unknown' : t.inside ? 'inside the window' : 'outside the window'}</span><div className="small">{datesIn(t.text)}</div></div>)}</div>
         </>
       )}
 

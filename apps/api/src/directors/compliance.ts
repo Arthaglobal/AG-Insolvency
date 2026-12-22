@@ -67,7 +67,7 @@ export class DirectorComplianceController {
       return {
         ...s, summary: complianceSummary(s.steps), views, meetings,
         note: `Built from the RP's process plan, the CIRP clock and the IBBI forms as recorded by the RP's office. A step later than the model timeline of reg. 40A is shown as a deviation to ask the RP about, not as a breach. The avoidance review (reg. 35A) and the running of the company are not shown here. ${LEGAL_REVIEW}`,
-        viewsNote: `You may attend CoC meetings and ask for your views to be recorded in the minutes (s.24(3)(b) and reg. 24 of the CIRP Regulations; ${LEGAL_REVIEW.toLowerCase()}). What you lodge here is seen by the RP's office and recorded in the case audit trail; keep your own copy.`,
+        viewsNote: `You may attend CoC meetings and ask for your views to be recorded in the minutes (s.24(3)(b) and reg. 24 of the CIRP Regulations, to be confirmed by the legal reviewer). What you lodge here is seen by the RP's office and recorded in the case audit trail; keep your own copy.`,
       };
     });
   }

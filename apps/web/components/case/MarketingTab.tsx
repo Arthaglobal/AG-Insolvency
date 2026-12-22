@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../../lib/api';
 import { CaseApi } from '../../lib/case-api';
+import { datesIn } from '../../lib/format';
 import { ErrorBanner, Field, onDate, useToast, when } from '../ui';
 
 interface Round { seq: number; label: string; formGIssuedOn: string; eoiLastDate: string | null; eoiCount: number | null; provisionalListOn: string | null; finalListOn: string | null; rfrpIssuedOn: string | null; plansDueOn: string | null; plansDueChanges: { from: string | null; to: string; changedOn: string; reason: string | null }[]; reason: string | null; checks: string[] }
@@ -12,13 +13,13 @@ export interface MarketingData { rounds: Round[]; fromPlan: boolean; plansReceiv
 export function MarketingView({ d }: { d: MarketingData }) {
   return (
     <>
-      {d.observations.length > 0 && <div className="banner"><div><b>What stands out</b><ul style={{ margin: '4px 0 0 18px' }}>{d.observations.map((o) => <li key={o}>{o}</li>)}</ul></div></div>}
+      {d.observations.length > 0 && <div className="banner"><div><b>What stands out</b><ul style={{ margin: '4px 0 0 18px' }}>{d.observations.map((o) => <li key={o}>{datesIn(o)}</li>)}</ul></div></div>}
       {d.rounds.length === 0 ? <div className="empty">No Form G recorded yet.</div> : (
         <div className="table-wrap"><table className="reg plain">
           <thead><tr><th>Round</th><th>Form G issued</th><th>Last date for EOIs</th><th>EOIs</th><th>Provisional list</th><th>Final list</th><th>RFRP</th><th>Last date for plans</th></tr></thead>
           <tbody>{d.rounds.map((r) => (
             <tr key={r.seq}>
-              <td><b>{r.label}</b>{r.reason && <div className="small">Why: {r.reason}</div>}{r.checks.map((c) => <div key={c} className="small" style={{ color: 'var(--warn)' }}>{c}</div>)}</td>
+              <td><b>{r.label}</b>{r.reason && <div className="small">Why: {r.reason}</div>}{r.checks.map((c) => <div key={c} className="small" style={{ color: 'var(--warn)' }}>{datesIn(c)}</div>)}</td>
               <td>{onDate(r.formGIssuedOn)}</td><td>{onDate(r.eoiLastDate)}</td><td>{r.eoiCount ?? '—'}</td><td>{onDate(r.provisionalListOn)}</td><td>{onDate(r.finalListOn)}</td><td>{onDate(r.rfrpIssuedOn)}</td>
               <td>{onDate(r.plansDueOn)}{r.plansDueChanges.map((c, i) => <div key={i} className="small">moved from {onDate(c.from)} on {onDate(c.changedOn)}{c.reason ? ` (${c.reason})` : ''}</div>)}</td>
             </tr>

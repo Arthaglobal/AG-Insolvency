@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../../lib/api';
 import { CaseApi } from '../../lib/case-api';
+import { datesIn } from '../../lib/format';
 import { ErrorBanner, onDate, useToast } from '../ui';
 
 interface OrderRow { on: string; summary: string; lastDay: string; condonableTo: string; daysLeft: number; state: string }
@@ -45,10 +46,10 @@ export function NcltTab({ api }: { api: CaseApi }) {
           <div key={`${a.kind}|${a.proceedingId}|${a.seq}`} className={`list-row${a.urgent ? ' alert' : ''}`} style={{ display: 'block' }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               {a.namesMe && <span className="chip REJECTED">Names you</span>}
-              <b>{a.title}</b>
+              <b>{datesIn(a.title)}</b>
               {a.dueOn && <span className={`chip ${a.urgent ? 'late' : 'info'}`}>{onDate(a.dueOn)} · {left(a.daysLeft)}</span>}
             </div>
-            <div className="small">{a.text}</div>
+            <div className="small">{datesIn(a.text)}</div>
             {a.acknowledgedAt ? <div className="small">Acknowledged {onDate(a.acknowledgedAt)}</div> : <button className="linkbtn" onClick={() => ack(a)}>Acknowledge</button>}
           </div>
         ))}</div>

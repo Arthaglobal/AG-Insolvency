@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../../lib/api';
 import { CaseApi } from '../../lib/case-api';
+import { datesIn } from '../../lib/format';
 import { ErrorBanner, Field, onDate, useToast, when } from '../ui';
 
 interface Step { key: string; source: string; group: string; title: string; ref: string; dueOn: string | null; doneOn: string | null; evidence: string | null; state: string; lateDays: number; deviation: string | null }
@@ -61,7 +62,7 @@ export function ComplianceTab({ api }: { api: CaseApi }) {
                   <thead><tr><th>Step</th><th>Due</th><th>Done</th><th>Evidence</th><th>State</th></tr></thead>
                   <tbody>{rows.map((s) => (
                     <tr key={s.key}>
-                      <td><b>{s.title}</b> <span className="small">{s.ref}</span>{s.deviation && <div className="small" style={{ color: 'var(--warn)' }}>{s.deviation}</div>}</td>
+                      <td><b>{s.title}</b> <span className="small">{s.ref}</span>{s.deviation && <div className="small" style={{ color: 'var(--warn)' }}>{datesIn(s.deviation)}</div>}</td>
                       <td>{onDate(s.dueOn)}</td><td>{onDate(s.doneOn)}</td>
                       <td className="small">{s.evidence ? (/^https?:\/\//.test(s.evidence) ? <a href={s.evidence} target="_blank" rel="noreferrer">link</a> : s.evidence) : '—'}</td>
                       <td><span className={`chip ${STATE[s.state]?.[1] ?? ''}`}>{STATE[s.state]?.[0] ?? s.state}</span></td>

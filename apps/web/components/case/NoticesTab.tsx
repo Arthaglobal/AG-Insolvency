@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../../lib/api';
 import { CaseApi } from '../../lib/case-api';
+import { datesIn } from '../../lib/format';
 import { ErrorBanner, useToast, when } from '../ui';
 
 interface Item {
@@ -57,7 +58,7 @@ export function NoticesTab({ api, caseId, as }: { api: CaseApi; caseId: string; 
               <b>{i.title}</b>
               {i.superseded && <span className="chip DRAFT">Replaced</span>}
             </div>
-            <div className="small">{i.detail.replace(/(\d{4}-\d{2}-\d{2}T[\d:.]+Z)/, (m) => when(m))}</div>
+            <div className="small">{datesIn(i.detail.replace(/(\d{4}-\d{2}-\d{2}T[\d:.]+Z)/, (m) => when(m)))}</div>
             <div className="small">Arrived {when(i.arrivedAt)}{i.readAt ? ` · opened ${when(i.readAt)}` : ''}{i.acknowledgedAt ? ` · acknowledged ${when(i.acknowledgedAt)}` : ''}</div>
             <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
               <button className="linkbtn" onClick={() => open(i)}>Open</button>
