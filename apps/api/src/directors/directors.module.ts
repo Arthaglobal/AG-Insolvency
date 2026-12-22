@@ -1,0 +1,10 @@
+import { Module } from '@nestjs/common';
+import { DirectorNoticesController } from './notices';
+
+/**
+ * The suspended director's view (case study VRC, section 6.1; plan item pm-director-view): notices and
+ * papers, NCLT listing and IAs, process compliance, marketing milestones and the director's own record.
+ * Kept inside the insolvency case module so it moves to AGCSCM with it.
+ */
+@Module({ controllers: [DirectorNoticesController] })
+export class DirectorsModule {}

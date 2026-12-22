@@ -1162,6 +1162,24 @@ model DirectorDefence {
   @@map("director_defences")
 }
 
+/// A suspended director's (or their counsel's) receipt of an item in "My notices and papers": a CoC
+/// notice, a paper, minutes or a document, by version. Points at the existing record; copies nothing.
+model NoticeReceipt {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId         String    @map("case_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  /// COC_NOTICE, COC_PAPER, MINUTES or DOCUMENT (directors/notices-rules.ts).
+  itemKind       String    @map("item_kind")
+  itemId         String    @map("item_id") @db.Uuid
+  itemVersion    Int       @map("item_version")
+  readAt         DateTime? @map("read_at") @db.Timestamptz(3)
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([caseId, userId, itemKind, itemId, itemVersion])
+  @@map("notice_receipts")
+}
+
 enum PlanStatus {
   RECEIVED
   COMPLIANT
