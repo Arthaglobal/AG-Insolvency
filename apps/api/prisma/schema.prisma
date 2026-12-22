@@ -171,6 +171,25 @@ model Proceeding {
   filedOn            DateTime? @map("filed_on") @db.Date
   decidedOn          DateTime? @map("decided_on") @db.Date
   parentId           String?   @map("parent_id") @db.Uuid
+  // ---- IA register (entered by the team from the application, cause list and orders; never scraped) ----
+  /// The party that filed it, when it is a party on the case; otherwise filedByName.
+  filedByPartyId     String?   @map("filed_by_party_id") @db.Uuid
+  filedByName        String?   @map("filed_by_name")
+  /// Parties the application is against (respondents). A director named here gets an alert.
+  respondentPartyIds String[]  @default([]) @map("respondent_party_ids") @db.Uuid
+  prayer             String?
+  /// Avoidance or s.66 relief sought: "43", "45", "49", "50", "66" (directors/ia-rules.ts).
+  reliefSections     String[]  @default([]) @map("relief_sections")
+  /// PENDING, RESERVED, ALLOWED, PARTLY_ALLOWED, DISMISSED, WITHDRAWN, DISPOSED.
+  status             String    @default("PENDING")
+  nextHearingOn      DateTime? @map("next_hearing_on") @db.Date
+  /// Item number on the cause list for the next hearing.
+  nextItemNo         String?   @map("next_item_no")
+  /// Date fixed by the Adjudicating Authority for respondents' reply.
+  replyDueOn         DateTime? @map("reply_due_on") @db.Date
+  /// Orders passed: [{ on, summary, documentId }]. Each starts the s.61 appeal period.
+  orders             Json      @default("[]")
+  updatedAt          DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
   createdById        String    @map("created_by") @db.Uuid
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 

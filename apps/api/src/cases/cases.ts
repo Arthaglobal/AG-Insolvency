@@ -1,4 +1,4 @@
-import { Body, Controller, ForbiddenException, Get, Headers, Module, Patch, Post, PreconditionFailedException, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Headers, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Post, PreconditionFailedException, UseGuards } from '@nestjs/common';
 import { AppUser } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -8,6 +8,7 @@ import { CaseActor, CurrentActor, CurrentUser, requireCap } from '../auth/actor'
 import { AuthGuard } from '../auth/auth.guard';
 import { DateOnly, parse, refuseIf, Uuid } from '../common/validation';
 import { PrismaService } from '../prisma/prisma.service';
+import { IA_STATUSES, iaProblems, RELIEF_SECTIONS } from '../directors/ia-rules';
 import { debtorIdKind, normaliseDebtorId, normaliseDocket, processDay, versionMatches } from './case-rules';
 
 const ROUTES = ['CIRP', 'PPIRP', 'LIQUIDATION', 'VOLUNTARY_LIQUIDATION', 'PRE_ADMISSION'] as const;
@@ -48,6 +49,23 @@ const NewProceeding = z.object({
   decidedOn: DateOnly.optional().nullable(),
   parentId: Uuid.optional().nullable(),
 }).strict();
+
+/** The IA register fields of a proceeding (directors/ia-rules.ts), entered by the team by hand. */
+const IaFields = z.object({
+  filedOn: DateOnly.nullable().optional(),
+  decidedOn: DateOnly.nullable().optional(),
+  filedByPartyId: Uuid.nullable().optional(),
+  filedByName: z.string().trim().max(300).nullable().optional(),
+  respondentPartyIds: z.array(Uuid).max(50).optional(),
+  prayer: z.string().trim().max(5000).nullable().optional(),
+  reliefSections: z.array(z.enum(RELIEF_SECTIONS)).max(5).optional(),
+  status: z.enum(IA_STATUSES).optional(),
+  nextHearingOn: DateOnly.nullable().optional(),
+  nextItemNo: z.string().trim().max(20).nullable().optional(),
+  replyDueOn: DateOnly.nullable().optional(),
+}).strict();
+const NewOrder = z.object({ on: DateOnly, summary: z.string().trim().min(3).max(2000), documentId: Uuid.nullable().optional(), status: z.enum(IA_STATUSES).optional() }).strict();
+const isoDay = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
 const PARTY_KINDS = ['CORPORATE_DEBTOR', 'FINANCIAL_CREDITOR', 'OPERATIONAL_CREDITOR', 'SUSPENDED_DIRECTOR', 'RESOLUTION_APPLICANT', 'OTHER'] as const;
 const NewParty = z.object({
@@ -186,6 +204,57 @@ export class CasesController {
       });
       await writeAudit(tx, { caseId: actor.caseId, actorId: actor.userId, capacity: actor.capacity, action: 'PROCEEDING_ADDED', entityType: 'Proceeding', entityId: p.id, details: { forum: p.forum, bench: p.bench, docket: p.docketRaw, kind: p.kind }, correlationId: actor.requestId });
       return p;
+    });
+  }
+
+  /** Updates a proceeding's IA register entry: filed by, against whom, prayer, relief, status, next date, reply date. */
+  @Patch('cases/:caseId/proceedings/:id')
+  async editProceeding(@CurrentActor() actor: CaseActor, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    requireCap(actor, 'CASE_EDIT');
+    const b = parse(IaFields, body);
+    return this.prisma.withCase(actor.caseId, async (tx) => {
+      const before = await tx.proceeding.findFirst({ where: { id, caseId: actor.caseId } });
+      if (!before) throw new NotFoundException('No such proceeding on this case.');
+      const partyIds = new Set((await tx.party.findMany({ where: { caseId: actor.caseId }, select: { id: true } })).map((p) => p.id));
+      if (b.filedByPartyId && !partyIds.has(b.filedByPartyId)) refuseIf(['The filing party must be a party on this case.']);
+      refuseIf(iaProblems({ ...b, filedOn: b.filedOn !== undefined ? b.filedOn : isoDay(before.filedOn), orders: before.orders as { on: string; summary: string }[] }, partyIds));
+      const data = {
+        ...(b.filedOn !== undefined ? { filedOn: day(b.filedOn) } : {}),
+        ...(b.decidedOn !== undefined ? { decidedOn: day(b.decidedOn) } : {}),
+        ...(b.filedByPartyId !== undefined ? { filedByPartyId: b.filedByPartyId } : {}),
+        ...(b.filedByName !== undefined ? { filedByName: b.filedByName } : {}),
+        ...(b.respondentPartyIds !== undefined ? { respondentPartyIds: b.respondentPartyIds } : {}),
+        ...(b.prayer !== undefined ? { prayer: b.prayer } : {}),
+        ...(b.reliefSections !== undefined ? { reliefSections: b.reliefSections } : {}),
+        ...(b.status !== undefined ? { status: b.status } : {}),
+        ...(b.nextHearingOn !== undefined ? { nextHearingOn: day(b.nextHearingOn) } : {}),
+        ...(b.nextItemNo !== undefined ? { nextItemNo: b.nextItemNo } : {}),
+        ...(b.replyDueOn !== undefined ? { replyDueOn: day(b.replyDueOn) } : {}),
+      };
+      await tx.proceeding.update({ where: { id }, data });
+      const changed = Object.fromEntries(Object.keys(data).map((k) => [k, { from: (before as Record<string, unknown>)[k] ?? null, to: (data as Record<string, unknown>)[k] ?? null }]));
+      await writeAudit(tx, { caseId: actor.caseId, actorId: actor.userId, capacity: actor.capacity, action: 'PROCEEDING_REGISTER_EDITED', entityType: 'Proceeding', entityId: id, details: JSON.parse(JSON.stringify({ docket: before.docketRaw, changed })), correlationId: actor.requestId });
+      return { ok: true };
+    });
+  }
+
+  /** Records an order passed on a proceeding (it starts the s.61 appeal period); optionally its new status. */
+  @Post('cases/:caseId/proceedings/:id/orders')
+  async addOrder(@CurrentActor() actor: CaseActor, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    requireCap(actor, 'CASE_EDIT');
+    const b = parse(NewOrder, body);
+    return this.prisma.withCase(actor.caseId, async (tx) => {
+      const p = await tx.proceeding.findFirst({ where: { id, caseId: actor.caseId } });
+      if (!p) throw new NotFoundException('No such proceeding on this case.');
+      if (b.documentId) await tx.document.findFirstOrThrow({ where: { id: b.documentId, caseId: actor.caseId } });
+      const orders = [...(p.orders as { on: string; summary: string; documentId?: string | null }[])];
+      refuseIf(iaProblems({ filedOn: isoDay(p.filedOn), orders: [{ on: b.on, summary: b.summary }] }, new Set()));
+      if (orders.some((o) => o.on === b.on && o.summary === b.summary)) refuseIf(['This order is already recorded.']);
+      orders.push({ on: b.on, summary: b.summary, documentId: b.documentId ?? null });
+      orders.sort((x, y) => x.on.localeCompare(y.on));
+      await tx.proceeding.update({ where: { id }, data: { orders, ...(b.status ? { status: b.status } : {}) } });
+      await writeAudit(tx, { caseId: actor.caseId, actorId: actor.userId, capacity: actor.capacity, action: 'PROCEEDING_ORDER_RECORDED', entityType: 'Proceeding', entityId: id, details: { docket: p.docketRaw, on: b.on, summary: b.summary, documentId: b.documentId ?? null, status: b.status ?? null }, correlationId: actor.requestId });
+      return { ok: true, orders: orders.length };
     });
   }
 

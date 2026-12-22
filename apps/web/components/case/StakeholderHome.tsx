@@ -8,6 +8,7 @@ import { onDate } from '../ui';
 /** One line per section, by the capacity the person acts in. */
 const LINES: Record<string, Record<string, string>> = {
   SUSPENDED_DIRECTOR: {
+    nclt: 'The CP and every IA: who filed it, against whom, next date, orders and appeal dates; alerts when one names you.',
     notices: 'Every CoC notice, agenda, paper and minutes sent to you, and documents shared with you: what arrived when, what is unread; acknowledge receipt.',
     law: 'Orders on avoidance transactions, fraudulent trading, cooperation with the RP, s.29A and MSME bids.',
     position: 'Your rights, risks and defence; transactions the RP has raised with you; your private notes.',
@@ -36,6 +37,7 @@ const LINES: Record<string, Record<string, string>> = {
     directory: 'RP and office, creditors, directors; your own details.',
   },
   COUNSEL: {
+    nclt: 'IA register with next dates, orders and s.61 appeal dates; alerts when an IA names your client.',
     notices: 'Notices, papers and minutes received on the case, with your own read and acknowledgement marks.',
     law: 'Orders by section: admission, moratorium, limitation, appeals, plans.',
     position: "Your client's position as a suspended director: transactions raised, the guide and defence notes.",
@@ -63,9 +65,11 @@ export function StakeholderHome({ api, data, go, roomPending, tiles, label }: { 
   const [items, setItems] = useState<CalendarItem[] | null>(null);
   const [concerns, setConcerns] = useState<number | null>(null);
   const [unread, setUnread] = useState<number | null>(null);
+  const [alerts, setAlerts] = useState<number | null>(null);
   useEffect(() => {
     api.get<CalendarItem[]>('/calendar').then(setItems).catch(() => setItems([]));
     if (tiles.includes('notices')) api.get<{ unread: number }>('/director/notices').then((d) => setUnread(d.unread)).catch(() => setUnread(null));
+    if (tiles.includes('nclt')) api.get<{ alerts: { acknowledgedAt: string | null }[] }>('/director/nclt').then((d) => setAlerts(d.alerts.filter((a) => !a.acknowledgedAt).length)).catch(() => setAlerts(null));
     if (tiles.includes('position')) api.get<{ transactions: unknown[] }>('/director').then((d) => setConcerns(d.transactions.length)).catch(() => setConcerns(null));
   }, [api, tiles]);
   const upcoming = (items ?? []).filter((i) => new Date(i.startsAt).getTime() >= Date.now()).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -76,6 +80,7 @@ export function StakeholderHome({ api, data, go, roomPending, tiles, label }: { 
   const list: Tile[] = tiles.map((key) => {
     const t: Tile = { key, title: label(key), line: lines[key] ?? '' };
     if (key === 'notices' && unread) { t.count = unread; t.alert = true; t.line = `${unread} not yet opened. ${t.line}`; }
+    if (key === 'nclt' && alerts) { t.count = alerts; t.alert = true; }
     if (key === 'position' && concerns) { t.count = concerns; t.alert = true; }
     if (key === 'calendar' && nextAny) t.line = `Next: ${nextAny.title} on ${onDate(nextAny.startsAt)}`;
     if (key === 'coc' && nextCoc) t.line = `Next meeting: ${nextCoc.title} on ${onDate(nextCoc.startsAt)}. ${t.line}`;

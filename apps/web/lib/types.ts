@@ -53,7 +53,12 @@ export interface UpcomingItem {
 }
 
 export interface Party { id: string; kind: string; name: string; identifier: string | null }
-export interface Proceeding { id: string; forum: string; bench: string | null; docketRaw: string; kind: string; filedOn: string | null; decidedOn: string | null }
+export interface Proceeding {
+  id: string; forum: string; bench: string | null; docketRaw: string; kind: string; filedOn: string | null; decidedOn: string | null;
+  /** IA register (directors/ia-rules.ts). */
+  filedByPartyId?: string | null; filedByName?: string | null; respondentPartyIds?: string[]; prayer?: string | null; reliefSections?: string[]; status?: string;
+  nextHearingOn?: string | null; nextItemNo?: string | null; replyDueOn?: string | null; orders?: { on: string; summary: string; documentId?: string | null }[];
+}
 
 export interface CaseOverview {
   case: {

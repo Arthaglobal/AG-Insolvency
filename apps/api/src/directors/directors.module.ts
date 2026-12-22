@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DirectorNcltController } from './nclt';
 import { DirectorNoticesController } from './notices';
 
 /**
@@ -6,5 +7,5 @@ import { DirectorNoticesController } from './notices';
  * papers, NCLT listing and IAs, process compliance, marketing milestones and the director's own record.
  * Kept inside the insolvency case module so it moves to AGCSCM with it.
  */
-@Module({ controllers: [DirectorNoticesController] })
+@Module({ controllers: [DirectorNoticesController, DirectorNcltController] })
 export class DirectorsModule {}
