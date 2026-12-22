@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21",
+ "updated": "2026-12-22",
  "milestones": [
   {
    "key": "M1",
@@ -638,6 +638,19 @@
    "rev": 1
   },
   {
+   "key": "pm-director-view",
+   "title": "Suspended director's view: notices and papers, NCLT listing and IAs, process compliance, marketing milestones, own PUFE protection",
+   "milestone": null,
+   "status": "WAITING_VENKAT",
+   "area": "Directors",
+   "kind": "FEATURE",
+   "priority": "P2",
+   "owner": "VENKAT",
+   "detail": "From the owner's own experience as a suspended director of VR Commodities (case study section 6.1, 22 Dec 2026). Missing: (1) a director's notices-and-papers list with acknowledgement; (2) NCLT listing watch and IA register with order alerts and the s.61 appeal date, and an alert when an IA names the director; (3) a compliance view of each statutory step (due, done, evidence) and a way to put his objection on record; (4) marketing milestones without confidential content (Form G and re-issues, EOI count, applicant lists, plan dates); (5) his own record: tenure, hand-over register, written answers, ss.43/45/50 look-back windows against his tenure, reply dates. Waiting for Venkat: build in AGI now, or in AGCSCM after the merge (AGI-041 freeze).",
+   "doneOn": null,
+   "rev": 1
+  },
+  {
    "key": "pm-caselaw-rights",
    "title": "Decide with counsel whether full orders may be kept, tagged and shown to outside subscribers",
    "milestone": "M4",
@@ -973,6 +986,10 @@
   {
    "date": "2026-12-21",
    "text": "VR Commodities case study built from the public record (2 NCLT orders, 59 IBBI PDFs) and entered in the app as CASE-STUDY-VRC at the owner's direction (pm-case-study-vrc)."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "Owner's account added to the VRC case study (role, board, ownership chain, Celestial and First Star links, partial hand-over, CoC attendance). New item pm-director-view from his needs as a suspended director."
   }
  ]
 }
