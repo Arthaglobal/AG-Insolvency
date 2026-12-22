@@ -1199,6 +1199,29 @@ model NoticeReceipt {
   @@map("notice_receipts")
 }
 
+/// A suspended director's written view or objection, lodged for the minutes of a CoC meeting, and
+/// whether the RP recorded it in them. Seen by the director's side and the RP's team (not private).
+model DirectorMinutesView {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId            String    @map("case_id") @db.Uuid
+  partyId           String    @map("party_id") @db.Uuid
+  meetingId         String    @map("meeting_id") @db.Uuid
+  /// Agenda item it is about (its number in the notice), if any.
+  agendaSeq         Int?      @map("agenda_seq")
+  body              String
+  lodgedById        String    @map("lodged_by") @db.Uuid
+  /// LODGED, MINUTED or NOT_MINUTED (directors/compliance-rules.ts).
+  status            String    @default("LODGED")
+  minutesVersionId  String?   @map("minutes_version_id") @db.Uuid
+  rpNote            String?   @map("rp_note")
+  decidedById       String?   @map("decided_by") @db.Uuid
+  decidedAt         DateTime? @map("decided_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId, meetingId])
+  @@map("director_minutes_views")
+}
+
 enum PlanStatus {
   RECEIVED
   COMPLIANT

@@ -258,3 +258,9 @@ tr.row-pending td { background: var(--warn-soft); }
 .pm-ms { margin: 8px 0; }
 .pm-bar { height: 8px; background: var(--rule); border-radius: 99px; overflow: hidden; margin-top: 4px; }
 .pm-bar > span { display: block; height: 100%; background: var(--accent); }
+
+/* Suspended director's view (directors/): alert rows and plain registers. */
+.list-row.alert { border-left: 3px solid var(--bad); }
+table.reg.plain { width: 100%; }
+table.reg.plain tbody tr { cursor: default; }
+table.reg.plain tbody tr:hover td { background: var(--panel); }

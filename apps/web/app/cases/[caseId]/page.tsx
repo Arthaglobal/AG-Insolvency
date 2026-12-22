@@ -21,6 +21,8 @@ import { CaseLawTab } from '../../../components/case/CaseLawTab';
 import { DirectorTab } from '../../../components/case/DirectorTab';
 import { NoticesTab } from '../../../components/case/NoticesTab';
 import { NcltTab } from '../../../components/case/NcltTab';
+import { ComplianceTab } from '../../../components/case/ComplianceTab';
+import { DirectorsTeamTab } from '../../../components/case/DirectorsTeamTab';
 import { CorporateTab } from '../../../components/case/CorporateTab';
 import { DocumentsTab } from '../../../components/case/DocumentsTab';
 import { IbbiTab } from '../../../components/case/IbbiTab';
@@ -50,6 +52,8 @@ const TABS = [
   ['position', 'My position', 'CASE_VIEW'],
   ['notices', 'My notices and papers', 'CASE_VIEW'],
   ['nclt', 'NCLT and IAs', 'CASE_VIEW'],
+  ['compliance', 'Process compliance', 'CASE_VIEW'],
+  ['directors', 'Directors', 'TEAM'],
   ['plan', 'Resolution plan', 'CASE_VIEW'],
   ['valuation', 'Valuation', 'CASE_VIEW'],
   ['law', 'Case law', 'CASE_VIEW'],
@@ -70,15 +74,15 @@ type TabKey = (typeof TABS)[number][0];
  */
 /** buttons: the main sections as a row of buttons; `more` go under a "More" drop-down. */
 const SCREENS: Record<string, { tabs: TabKey[]; labels?: Partial<Record<TabKey, string>>; home: TabKey; buttons?: true; more?: TabKey[] }> = {
-  IRP: { tabs: ['overview', 'corporate', 'process', 'coc', 'actions', 'costs', 'calendar', 'documents', 'people', 'contacts', 'caselaw', 'team', 'filings', 'ibbi', 'audit'], home: 'overview' },
-  RP: { tabs: ['overview', 'corporate', 'process', 'coc', 'actions', 'costs', 'calendar', 'documents', 'people', 'contacts', 'caselaw', 'team', 'filings', 'ibbi', 'audit'], home: 'overview' },
-  LIQUIDATOR: { tabs: ['overview', 'corporate', 'process', 'coc', 'actions', 'costs', 'calendar', 'documents', 'people', 'contacts', 'caselaw', 'team', 'filings', 'ibbi', 'audit'], labels: { coc: 'Stakeholders' }, home: 'overview' },
-  COORDINATOR: { tabs: ['overview', 'corporate', 'process', 'coc', 'actions', 'costs', 'calendar', 'documents', 'people', 'contacts', 'caselaw', 'team', 'filings', 'ibbi'], home: 'overview' },
+  IRP: { tabs: ['overview', 'corporate', 'process', 'coc', 'actions', 'costs', 'calendar', 'documents', 'people', 'contacts', 'directors', 'caselaw', 'team', 'filings', 'ibbi', 'audit'], home: 'overview' },
+  RP: { tabs: ['overview', 'corporate', 'process', 'coc', 'actions', 'costs', 'calendar', 'documents', 'people', 'contacts', 'directors', 'caselaw', 'team', 'filings', 'ibbi', 'audit'], home: 'overview' },
+  LIQUIDATOR: { tabs: ['overview', 'corporate', 'process', 'coc', 'actions', 'costs', 'calendar', 'documents', 'people', 'contacts', 'directors', 'caselaw', 'team', 'filings', 'ibbi', 'audit'], labels: { coc: 'Stakeholders' }, home: 'overview' },
+  COORDINATOR: { tabs: ['overview', 'corporate', 'process', 'coc', 'actions', 'costs', 'calendar', 'documents', 'people', 'contacts', 'directors', 'caselaw', 'team', 'filings', 'ibbi'], home: 'overview' },
   FINANCIAL_CREDITOR: { tabs: ['home', 'coc', 'calendar', 'process', 'costs', 'documents', 'directory', 'law', 'overview', 'corporate', 'people'], labels: { coc: 'Meetings and voting', calendar: 'Hearings and dates', process: 'Progress', costs: 'CIRP costs', directory: 'Contacts', overview: 'Case details', corporate: 'The company', people: 'Who is who' }, home: 'home', buttons: true, more: ['overview', 'corporate', 'people'] },
   OPERATIONAL_CREDITOR: { tabs: ['home', 'coc', 'calendar', 'process', 'costs', 'documents', 'directory', 'law', 'overview', 'corporate', 'people'], labels: { coc: 'Meetings', calendar: 'Hearings and dates', process: 'Progress', costs: 'CIRP costs', directory: 'Contacts', overview: 'Case details', corporate: 'The company', people: 'Who is who' }, home: 'home', buttons: true, more: ['overview', 'corporate', 'people'] },
-  SUSPENDED_DIRECTOR: { tabs: ['home', 'notices', 'nclt', 'position', 'coc', 'calendar', 'process', 'documents', 'directory', 'law', 'overview', 'corporate', 'people'], labels: { notices: 'Notices and papers', position: 'My position', coc: 'CoC meetings', process: 'Progress', calendar: 'Hearings and dates', directory: 'Contacts', overview: 'Case details', corporate: 'The company', people: 'Who is who' }, home: 'home', buttons: true, more: ['overview', 'corporate', 'people'] },
+  SUSPENDED_DIRECTOR: { tabs: ['home', 'notices', 'nclt', 'compliance', 'position', 'coc', 'calendar', 'process', 'documents', 'directory', 'law', 'overview', 'corporate', 'people'], labels: { notices: 'Notices and papers', position: 'My position', coc: 'CoC meetings', process: 'Progress', calendar: 'Hearings and dates', directory: 'Contacts', overview: 'Case details', corporate: 'The company', people: 'Who is who' }, home: 'home', buttons: true, more: ['overview', 'corporate', 'people'] },
   RESOLUTION_APPLICANT: { tabs: ['home', 'corporate', 'process', 'documents', 'plan', 'valuation', 'directory', 'law', 'calendar', 'overview', 'people'], labels: { corporate: 'Company and IM', process: 'Clock and key dates', documents: 'Data room', plan: 'Resolution plan', valuation: 'Valuation', directory: 'Contacts', calendar: 'Dates', overview: 'Case details', people: 'Who is who' }, home: 'home', buttons: true, more: ['calendar', 'overview', 'people'] },
-  COUNSEL: { tabs: ['home', 'notices', 'nclt', 'position', 'calendar', 'documents', 'directory', 'law', 'overview', 'people'], labels: { notices: "Client's notices and papers", position: "Client's position", calendar: 'Hearings', documents: 'Filings and papers', directory: 'Contacts', overview: 'Case details', people: 'Who is who' }, home: 'home', buttons: true, more: ['overview', 'people'] },
+  COUNSEL: { tabs: ['home', 'notices', 'nclt', 'compliance', 'position', 'calendar', 'documents', 'directory', 'law', 'overview', 'people'], labels: { notices: "Client's notices and papers", position: "Client's position", calendar: 'Hearings', documents: 'Filings and papers', directory: 'Contacts', overview: 'Case details', people: 'Who is who' }, home: 'home', buttons: true, more: ['overview', 'people'] },
   SUPPORT: { tabs: ['overview', 'audit'], home: 'audit' },
 };
 
@@ -142,7 +146,7 @@ function CaseWorkspace() {
   const caps = [...(data?.actingAs.capabilities ?? []), ...(data && (data.actingAs.isAppointed || data.actingAs.capacity === 'COORDINATOR') ? ['TEAM'] : [])];
   const screens = SCREENS[data?.actingAs.capacity ?? ''] ?? { tabs: ['overview'] as TabKey[], home: 'overview' as TabKey };
   const clientIsDirector = data?.parties.find((p) => p.id === data.actingAs.partyId)?.kind === 'SUSPENDED_DIRECTOR';
-  const visibleTabs = TABS.filter(([key, , cap]) => screens.tabs.includes(key) && caps.includes(cap) && !(['position', 'notices', 'nclt'].includes(key) && data?.actingAs.capacity === 'COUNSEL' && !clientIsDirector)).sort((a, b) => screens.tabs.indexOf(a[0]) - screens.tabs.indexOf(b[0]));
+  const visibleTabs = TABS.filter(([key, , cap]) => screens.tabs.includes(key) && caps.includes(cap) && !(['position', 'notices', 'nclt', 'compliance'].includes(key) && data?.actingAs.capacity === 'COUNSEL' && !clientIsDirector)).sort((a, b) => screens.tabs.indexOf(a[0]) - screens.tabs.indexOf(b[0]));
   const tab: TabKey = visibleTabs.some(([k]) => k === requestedTab) ? (requestedTab as TabKey) : screens.home;
   return (
     <>
@@ -215,6 +219,8 @@ function CaseWorkspace() {
             {tab === 'position' && <DirectorTab api={api} />}
             {tab === 'notices' && <NoticesTab api={api} caseId={caseId} as={as} />}
             {tab === 'nclt' && <NcltTab api={api} />}
+            {tab === 'compliance' && <ComplianceTab api={api} />}
+            {tab === 'directors' && <DirectorsTeamTab api={api} data={data} />}
             {tab === 'directory' && <DirectoryTab api={api} />}
             {tab === 'plan' && <ResolutionPlanTab api={api} initialSub={params.get('sub')} />}
             {tab === 'law' && <RoleCaseLaw api={api} />}

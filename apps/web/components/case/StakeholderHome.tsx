@@ -8,6 +8,7 @@ import { onDate } from '../ui';
 /** One line per section, by the capacity the person acts in. */
 const LINES: Record<string, Record<string, string>> = {
   SUSPENDED_DIRECTOR: {
+    compliance: 'Each statutory step with due date, date done and evidence; deviations in plain words; your views for the minutes.',
     nclt: 'The CP and every IA: who filed it, against whom, next date, orders and appeal dates; alerts when one names you.',
     notices: 'Every CoC notice, agenda, paper and minutes sent to you, and documents shared with you: what arrived when, what is unread; acknowledge receipt.',
     law: 'Orders on avoidance transactions, fraudulent trading, cooperation with the RP, s.29A and MSME bids.',
@@ -37,6 +38,7 @@ const LINES: Record<string, Record<string, string>> = {
     directory: 'RP and office, creditors, directors; your own details.',
   },
   COUNSEL: {
+    compliance: 'Statutory steps, due and done, with deviations; views lodged for the CoC minutes.',
     nclt: 'IA register with next dates, orders and s.61 appeal dates; alerts when an IA names your client.',
     notices: 'Notices, papers and minutes received on the case, with your own read and acknowledgement marks.',
     law: 'Orders by section: admission, moratorium, limitation, appeals, plans.',
