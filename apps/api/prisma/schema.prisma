@@ -1248,6 +1248,70 @@ model MarketingRound {
   @@map("marketing_rounds")
 }
 
+/// A suspended director's tenure on the board of the corporate debtor, for the look-back windows.
+/// Recorded by the director's side or the RP's team; one row per director party.
+model DirectorRecord {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId      String    @map("case_id") @db.Uuid
+  partyId     String    @map("party_id") @db.Uuid
+  tenureFrom  DateTime  @map("tenure_from") @db.Date
+  /// Null while in office (suspended at the commencement date).
+  tenureTo    DateTime? @map("tenure_to") @db.Date
+  designation String?
+  din         String?
+  /// Where the dates come from (DIR-12, MCA master data, appointment letter …).
+  source      String?
+  updatedById String    @map("updated_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([caseId, partyId])
+  @@map("director_records")
+}
+
+/// One line of a director's hand-over to the IRP/RP (s.19): handed over on a date, or not handed over
+/// and why, and the RP's acknowledgement.
+model DirectorHandoverItem {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId           String    @map("case_id") @db.Uuid
+  partyId          String    @map("party_id") @db.Uuid
+  item             String
+  handedOverOn     DateTime? @map("handed_over_on") @db.Date
+  notHandedReason  String?   @map("not_handed_reason")
+  /// The director's copy of the covering letter or list, if uploaded.
+  documentId       String?   @map("document_id") @db.Uuid
+  recordedById     String    @map("recorded_by") @db.Uuid
+  rpAcknowledgedOn DateTime? @map("rp_acknowledged_on") @db.Date
+  rpAckById        String?   @map("rp_ack_by") @db.Uuid
+  rpNote           String?   @map("rp_note")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId, partyId])
+  @@map("director_handover_items")
+}
+
+/// A query from the IRP/RP (or the transaction auditor) to a director, and the director's written answer.
+model DirectorQuery {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId       String    @map("case_id") @db.Uuid
+  partyId      String    @map("party_id") @db.Uuid
+  askedOn      DateTime  @map("asked_on") @db.Date
+  /// Who asked and how (the RP by email, the transaction auditor by letter …).
+  askedBy      String    @map("asked_by")
+  question     String
+  /// Date by which an answer was asked for, if any.
+  answerBy     DateTime? @map("answer_by") @db.Date
+  raisedById   String    @map("raised_by") @db.Uuid
+  answer       String?
+  answeredOn   DateTime? @map("answered_on") @db.Date
+  answeredById String?   @map("answered_by") @db.Uuid
+  documentId   String?   @map("document_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId, partyId])
+  @@map("director_queries")
+}
+
 enum PlanStatus {
   RECEIVED
   COMPLIANT

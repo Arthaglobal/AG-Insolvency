@@ -28,7 +28,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY['proceedings', 'parties', 'documents', 'document_versions', 'calendar_events',
                            'creditor_register_versions', 'creditor_entitlements', 'coc_meetings', 'coc_agenda_items', 'notice_pack_versions',
                            'dispatch_attempts', 'attendance_intervals', 'coc_resolutions', 'ballots',
-                           'minutes_versions', 'case_actions', 'appointments', 'cirp_timeline_entries', 'statutory_filings', 'cost_entries', 'case_milestones', 'avoidance_transactions', 'resolution_plans', 'corporate_sections', 'case_contacts', 'financial_years', 'cashflow_weeks', 'operations_reviews', 'director_defences', 'document_shares', 'ra_plans', 'ra_plan_versions', 'ra_deposits', 'notice_receipts', 'director_minutes_views', 'marketing_rounds'] LOOP
+                           'minutes_versions', 'case_actions', 'appointments', 'cirp_timeline_entries', 'statutory_filings', 'cost_entries', 'case_milestones', 'avoidance_transactions', 'resolution_plans', 'corporate_sections', 'case_contacts', 'financial_years', 'cashflow_weeks', 'operations_reviews', 'director_defences', 'document_shares', 'ra_plans', 'ra_plan_versions', 'ra_deposits', 'notice_receipts', 'director_minutes_views', 'marketing_rounds', 'director_records', 'director_handover_items', 'director_queries'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('DROP POLICY IF EXISTS case_scope ON %I', t);
