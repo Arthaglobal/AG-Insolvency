@@ -28,3 +28,6 @@ export function displayValue(v: string | number | null | undefined, kind?: 'numb
   if (kind === 'date') return fdate(String(v));
   return String(v);
 }
+
+/** Dates written inside a sentence from the server ("due by 2026-11-05") → "due by 05 Nov 2026". */
+export const datesIn = (text: string) => text.replace(/\b(\d{4}-\d{2}-\d{2})(?!T)\b/g, (m) => fdate(m));

@@ -171,6 +171,25 @@ model Proceeding {
   filedOn            DateTime? @map("filed_on") @db.Date
   decidedOn          DateTime? @map("decided_on") @db.Date
   parentId           String?   @map("parent_id") @db.Uuid
+  // ---- IA register (entered by the team from the application, cause list and orders; never scraped) ----
+  /// The party that filed it, when it is a party on the case; otherwise filedByName.
+  filedByPartyId     String?   @map("filed_by_party_id") @db.Uuid
+  filedByName        String?   @map("filed_by_name")
+  /// Parties the application is against (respondents). A director named here gets an alert.
+  respondentPartyIds String[]  @default([]) @map("respondent_party_ids") @db.Uuid
+  prayer             String?
+  /// Avoidance or s.66 relief sought: "43", "45", "49", "50", "66" (directors/ia-rules.ts).
+  reliefSections     String[]  @default([]) @map("relief_sections")
+  /// PENDING, RESERVED, ALLOWED, PARTLY_ALLOWED, DISMISSED, WITHDRAWN, DISPOSED.
+  status             String    @default("PENDING")
+  nextHearingOn      DateTime? @map("next_hearing_on") @db.Date
+  /// Item number on the cause list for the next hearing.
+  nextItemNo         String?   @map("next_item_no")
+  /// Date fixed by the Adjudicating Authority for respondents' reply.
+  replyDueOn         DateTime? @map("reply_due_on") @db.Date
+  /// Orders passed: [{ on, summary, documentId }]. Each starts the s.61 appeal period.
+  orders             Json      @default("[]")
+  updatedAt          DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
   createdById        String    @map("created_by") @db.Uuid
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
@@ -1160,6 +1179,137 @@ model DirectorDefence {
 
   @@index([caseId, partyId])
   @@map("director_defences")
+}
+
+/// A suspended director's (or their counsel's) receipt of an item in "My notices and papers": a CoC
+/// notice, a paper, minutes or a document, by version. Points at the existing record; copies nothing.
+model NoticeReceipt {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId         String    @map("case_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  /// COC_NOTICE, COC_PAPER, MINUTES or DOCUMENT (directors/notices-rules.ts).
+  itemKind       String    @map("item_kind")
+  itemId         String    @map("item_id") @db.Uuid
+  itemVersion    Int       @map("item_version")
+  readAt         DateTime? @map("read_at") @db.Timestamptz(3)
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([caseId, userId, itemKind, itemId, itemVersion])
+  @@map("notice_receipts")
+}
+
+/// A suspended director's written view or objection, lodged for the minutes of a CoC meeting, and
+/// whether the RP recorded it in them. Seen by the director's side and the RP's team (not private).
+model DirectorMinutesView {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId            String    @map("case_id") @db.Uuid
+  partyId           String    @map("party_id") @db.Uuid
+  meetingId         String    @map("meeting_id") @db.Uuid
+  /// Agenda item it is about (its number in the notice), if any.
+  agendaSeq         Int?      @map("agenda_seq")
+  body              String
+  lodgedById        String    @map("lodged_by") @db.Uuid
+  /// LODGED, MINUTED or NOT_MINUTED (directors/compliance-rules.ts).
+  status            String    @default("LODGED")
+  minutesVersionId  String?   @map("minutes_version_id") @db.Uuid
+  rpNote            String?   @map("rp_note")
+  decidedById       String?   @map("decided_by") @db.Uuid
+  decidedAt         DateTime? @map("decided_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId, meetingId])
+  @@map("director_minutes_views")
+}
+
+/// One issue of Form G (the invitation for expressions of interest) and the dates that follow it, as
+/// milestones a suspended director may see (no values, names or plan contents). A re-issue is a new round.
+model MarketingRound {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId            String    @map("case_id") @db.Uuid
+  /// 1 for the first Form G, 2 for the first re-issue, and so on.
+  seq               Int
+  formGIssuedOn     DateTime  @map("form_g_issued_on") @db.Date
+  eoiLastDate       DateTime? @map("eoi_last_date") @db.Date
+  eoiCount          Int?      @map("eoi_count")
+  provisionalListOn DateTime? @map("provisional_list_on") @db.Date
+  finalListOn       DateTime? @map("final_list_on") @db.Date
+  rfrpIssuedOn      DateTime? @map("rfrp_issued_on") @db.Date
+  plansDueOn        DateTime? @map("plans_due_on") @db.Date
+  /// Each change of the last date for plans: [{ from, to, changedOn, reason }].
+  plansDueHistory   Json      @default("[]") @map("plans_due_history")
+  /// Why Form G was re-issued (for a re-issue).
+  reason            String?
+  createdById       String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([caseId, seq])
+  @@map("marketing_rounds")
+}
+
+/// A suspended director's tenure on the board of the corporate debtor, for the look-back windows.
+/// Recorded by the director's side or the RP's team; one row per director party.
+model DirectorRecord {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId      String    @map("case_id") @db.Uuid
+  partyId     String    @map("party_id") @db.Uuid
+  tenureFrom  DateTime  @map("tenure_from") @db.Date
+  /// Null while in office (suspended at the commencement date).
+  tenureTo    DateTime? @map("tenure_to") @db.Date
+  designation String?
+  din         String?
+  /// Where the dates come from (DIR-12, MCA master data, appointment letter …).
+  source      String?
+  updatedById String    @map("updated_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([caseId, partyId])
+  @@map("director_records")
+}
+
+/// One line of a director's hand-over to the IRP/RP (s.19): handed over on a date, or not handed over
+/// and why, and the RP's acknowledgement.
+model DirectorHandoverItem {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId           String    @map("case_id") @db.Uuid
+  partyId          String    @map("party_id") @db.Uuid
+  item             String
+  handedOverOn     DateTime? @map("handed_over_on") @db.Date
+  notHandedReason  String?   @map("not_handed_reason")
+  /// The director's copy of the covering letter or list, if uploaded.
+  documentId       String?   @map("document_id") @db.Uuid
+  recordedById     String    @map("recorded_by") @db.Uuid
+  rpAcknowledgedOn DateTime? @map("rp_acknowledged_on") @db.Date
+  rpAckById        String?   @map("rp_ack_by") @db.Uuid
+  rpNote           String?   @map("rp_note")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId, partyId])
+  @@map("director_handover_items")
+}
+
+/// A query from the IRP/RP (or the transaction auditor) to a director, and the director's written answer.
+model DirectorQuery {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId       String    @map("case_id") @db.Uuid
+  partyId      String    @map("party_id") @db.Uuid
+  askedOn      DateTime  @map("asked_on") @db.Date
+  /// Who asked and how (the RP by email, the transaction auditor by letter …).
+  askedBy      String    @map("asked_by")
+  question     String
+  /// Date by which an answer was asked for, if any.
+  answerBy     DateTime? @map("answer_by") @db.Date
+  raisedById   String    @map("raised_by") @db.Uuid
+  answer       String?
+  answeredOn   DateTime? @map("answered_on") @db.Date
+  answeredById String?   @map("answered_by") @db.Uuid
+  documentId   String?   @map("document_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId, partyId])
+  @@map("director_queries")
 }
 
 enum PlanStatus {

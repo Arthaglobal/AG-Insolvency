@@ -6,6 +6,7 @@ import { CaseApi } from '../../lib/case-api';
 import { CaseOverview, ROUTE_LABEL } from '../../lib/types';
 import { ErrorBanner, Field, onDate, useToast } from '../ui';
 import { AppointmentPanel } from './AppointmentPanel';
+import { IA_STATUS, IaRegisterDrawer } from './IaRegisterDrawer';
 
 interface PlanSummary { summary: { total: number; done: number; overdue: number; dueSoon: number }; milestones: { key: string; title: string; dueOn: string | null; overdueDays: number; dueSoon: boolean; status: string }[] }
 
@@ -38,6 +39,8 @@ export function OverviewTab({ api, data, onChanged }: { api: CaseApi; data: Case
   const [f, setF] = useState({ debtorName: c.debtorName, debtorCin: c.debtorCin ?? '', route: c.route, commencementDate: c.commencementDate?.slice(0, 10) ?? '', provenance: c.provenance ?? '' });
   const [p, setP] = useState({ forum: 'NCLT', bench: '', docketRaw: '', kind: '', decidedOn: '' });
   const [party, setParty] = useState({ kind: 'FINANCIAL_CREDITOR', name: '', identifier: '' });
+  const [iaOpen, setIaOpen] = useState<string | null>(null);
+  const iaFor = data.proceedings.find((x) => x.id === iaOpen) ?? null;
   const [error, setError] = useState<string | null>(null);
   const [fe, setFe] = useState<Record<string, string>>({});
 
@@ -93,7 +96,7 @@ export function OverviewTab({ api, data, onChanged }: { api: CaseApi; data: Case
         <h2 className="title">Proceedings</h2>
         {data.proceedings.length === 0 ? <div className="empty">No proceedings recorded.</div> : (
           <div className="list">{data.proceedings.map((x) => (
-            <div key={x.id} className="list-row"><span><b>{x.forum.replace('_', ' ')}</b>{x.bench ? `, ${x.bench}` : ''} · <span className="mono">{x.docketRaw}</span></span><span className="small">{x.kind}{x.decidedOn ? ` · decided ${onDate(x.decidedOn)}` : ''}</span></div>
+            <div key={x.id} className="list-row"><span><b>{x.forum.replace('_', ' ')}</b>{x.bench ? `, ${x.bench}` : ''} · <span className="mono">{x.docketRaw}</span></span><span className="small">{x.kind}{x.status && x.status !== 'PENDING' ? ` · ${IA_STATUS.find(([k]) => k === x.status)?.[1] ?? x.status}` : ''}{x.nextHearingOn ? ` · next ${onDate(x.nextHearingOn)}` : ''}{x.decidedOn ? ` · decided ${onDate(x.decidedOn)}` : ''}{x.respondentPartyIds?.length ? ` · against ${x.respondentPartyIds.length}` : ''}{canEdit && <> · <button className="linkbtn" onClick={() => setIaOpen(x.id)}>IA register</button></>}</span></div>
           ))}</div>
         )}
         {canEdit && (
@@ -122,6 +125,7 @@ export function OverviewTab({ api, data, onChanged }: { api: CaseApi; data: Case
           </form>
         )}
       </div>
+      {iaFor && <IaRegisterDrawer api={api} p={iaFor} parties={data.parties} onClose={() => setIaOpen(null)} onSaved={onChanged} />}
       <ProcessStrip api={api} caseId={c.id} />
       <AppointmentPanel api={api} data={data} />
     </section>
