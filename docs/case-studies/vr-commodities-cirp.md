@@ -235,7 +235,10 @@ The IBBI page's three "invitation" rows are therefore **one Form G with two exte
 
 1. **One creditor decides.**
    - Celestial Express holds 86.73% of the vote, so every CoC decision is in practice its decision. That covers extensions, Form G terms, the evaluation matrix and plan approval.
-   - The public record does not show who Celestial is, or whether it is linked to any party.
+   - Per the owner (section 6), Celestial lent money to VRC, and **Mr Candra Winoto Salim, the promoter, holds 10% of Celestial**. The claims list does not mark Celestial as a related party, so it votes.
+   - **Is Celestial a related party under s.5(24)?** A 10% holding by the promoter is not, on its own, one of the listed links: clause (j) (more than 20% of the CD's votes) catches Mr Salim himself, not Celestial; clauses (d) and (e) need a director of the CD who also holds more than 2%; clause (i) "associate" needs significant influence, usually 20%. The question becomes whether any other link exists: common directors or more than two in common, participation in policy-making, directors acting on Mr Salim's advice (clauses (f), (h), (m)).
+   - **Beyond the formal test.** *Phoenix ARC v. Spade Financial* (SC 2021) lets the AA look past form where a creditor's position is collusive or a device to control the CoC. A creditor with 86.73% of the vote, part-owned by the promoter of the main bidder, is the kind of fact the RP and the AA may be asked to examine. The RP's verification of Celestial's loan as financial debt under s.5(8) (disbursal against consideration for the time value of money) is part of the same question.
+   - **For s.29A:** Celestial is not a resolution applicant, and a 10% holding alone does not make it a "connected person" of Magma under s.29A(j); the same other links would matter.
 2. **The promoter is bidding for its own company, under the MSME route.** Per the owner (section 6), Magma Capital Resources owns 100% of Star Ascent Energy, which owns 99.9% of VRC; Mr Candra Winoto Salim owns 100% of Magma. So Magma is the ultimate holding company of the CD, as well as a related-party financial creditor and a resolution applicant. Star Ascent, the direct holding company, is a related-party operational creditor (₹22.32 crore admitted, ₹29.46 crore under verification).
    - A related party may not vote in the CoC (s.21(2) proviso; *Phoenix ARC v. Spade Financial*, SC 2021).
    - Related-party status does not by itself bar a resolution applicant; s.29A decides that.
@@ -246,7 +249,9 @@ The IBBI page's three "invitation" rows are therefore **one Form G with two exte
    - The plan must also satisfy s.30(2), and the CoC's commercial wisdom (*K. Sashidhar*, *Essar Steel*) governs approval.
    - A foreign applicant (a Singapore PTE, held by an individual) brings FEMA and RBI questions on the implementation side: the FDI route for the CD's business, pricing, and Press Note 3 (2020) if any beneficial owner is in a country sharing a land border with India.
    - Alternatives open to a promoter: s.12A withdrawal needs 90% of the CoC, which here means Celestial's support.
-3. **The two biggest operational claims are offshore and partly unverified.**
+3. **The two biggest operational claims are offshore, partly unverified, and linked to the promoter.**
+   - Per the owner, First Star (H.K.) supplied coal to VRC, and Mr Salim holds 10% of it; Star Ascent is the direct holding company. The claims list marks Star Ascent, not First Star, as a related party; the same s.5(24) questions apply to First Star as to Celestial.
+   - Operational creditors do not vote, so First Star's link matters for two other things: what it receives under the plan (s.30(2)(b)), and the RP's review of the coal purchases for preferential or undervalued transactions (ss.43, 45). A supply chain from a promoter-linked supplier through the CD is a usual place to look.
    - First Star (H.K.) and Star Ascent (related party, Singapore) together claim ₹190.58 crore, and ₹78.89 crore of it is still under verification a year after the ICD.
    - Operational creditors' payout under s.30(2)(b) depends on these numbers.
 4. **The clock.**
@@ -314,13 +319,14 @@ Each stage of this case is a test the app must pass. ✔ = built in AG Insolvenc
 | 21 Dec 2026 | **Board at the ICD (25 Aug 2025): the owner, N V S Mani and Arudji Kiswanto.** All three became suspended directors on admission. | All three are entered in the app as suspended directors. Each owes the s.19 duty to co-operate and the hand-over the order demanded within 15 days (books for 8 years, cloud and backup details, passwords); each may attend CoC meetings without a vote (s.24(3)(b)). Names and DINs in the next row. |
 | 21 Dec 2026 | **The owner's role:** a **professional director**, not a shareholder or promoter. | Shapes what can fairly be asked of him: knowledge of board matters from March 2024, not of the promoter group's dealings or of the 2022 transactions. |
 | 21 Dec 2026 | **Ownership:** VRC is 99.9% owned by **Star Ascent Energy Pte Ltd, Singapore**; Star Ascent is 100% owned by **Magma Capital Resources Pte Ltd**; **Mr Candra Winoto Salim** owns 100% of Magma. Magma, the promoter, is a resolution applicant under the **MSME route (s.240A)**. | See section 3.3, point 2. Can be checked against public filings: VRC's annual return (MGT-7, shareholding) and the Singapore ACRA records. Both Magma (FC) and Star Ascent (OC) were marked related parties in the claims list, which fits. |
+| 22 Dec 2026 | **Celestial Express** lent money to VRC; **First Star (H.K.)** supplied coal to VRC. **Mr Candra Winoto Salim holds 10% of each.** | Celestial controls 86.73% of the CoC vote and First Star is the largest operational creditor (₹89.37 crore admitted). With Magma and Star Ascent, all four of the CD's largest creditors are owned or part-owned by the promoter. See section 3.3, points 1 and 3. Can be checked: Celestial's and First Star's shareholder registers (Hong Kong Companies Registry for First Star). |
 | 21 Dec 2026 | **DINs and correct names:** Venkata Subrahmanyam V, DIN 01029479 (the owner); **Natarajan Venkata Subramanian** (known as N V S Mani), DIN 10525710; Arudji Kiswanto, DIN 09440724. | DIN 10525710 is a recent series, consistent with appointment around 2024. The app has no way to correct or remove a party once added (see section 4, product lessons), so the first entries made under the short names need fixing. |
 
 Questions still open:
 1. How he came to be involved after Mr Krishna was removed (30 Nov 2022). *Date answered: March 2024.*
 2. His DIN; when Sukhdev Singh ceased to be a director; and who the other directors were at the ICD (25 Aug 2025). *Answered in full: Sukhdev Singh resigned in July 2024; the board at the ICD was the owner (DIN 01029479), Natarajan Venkata Subramanian (DIN 10525710) and Arudji Kiswanto (DIN 09440724).*
 3. How the hand-over to the IRP went: books for 8 years, the cloud and backup provider, passwords and the Zoho mail problem (O.S. 206/2023).
-4. Who Celestial Express and First Star (H.K.) are in relation to the company, as far as he knows it from outside the CoC. *Answered for Star Ascent and Magma: the promoter group.*
+4. Who the main creditors are in relation to the company. *Answered: Star Ascent and Magma are the promoter group; Celestial (lender) and First Star (coal supplier) are 10% held by Mr Salim.* Still useful: any common directors or officers between VRC, Celestial and First Star.
 5. Whether he received notice of CoC meetings and attended (s.24(3)(b)), and what the suspended board was asked for.
 6. What, from his side, the app would have needed to make the director's part of this process easier.
 
